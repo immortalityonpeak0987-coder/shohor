@@ -1,0 +1,64 @@
+import * as THREE from 'three';
+import { CONFIG } from '../config';
+
+export interface RendererContext {
+  readonly renderer: THREE.WebGLRenderer;
+  readonly scene: THREE.Scene;
+  readonly camera: THREE.PerspectiveCamera;
+  readonly render: () => void;
+  readonly dispose: () => void;
+}
+
+export function createRenderer(): RendererContext {
+  const renderer = new THREE.WebGLRenderer({
+    antialias: true,
+    powerPreference: 'high-performance',
+  });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.0;
+  document.body.appendChild(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(CONFIG.world.skyColor);
+  scene.fog = new THREE.Fog(
+    CONFIG.world.skyColor,
+    CONFIG.world.fogNear,
+    CONFIG.world.fogFar,
+  );
+
+  const camera = new THREE.PerspectiveCamera(
+    CONFIG.camera.fov,
+    window.innerWidth / window.innerHeight,
+    CONFIG.camera.near,
+    CONFIG.camera.far,
+  );
+
+  const onResize = (): void => {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(w, h);
+  };
+
+  window.addEventListener('resize', onResize);
+
+  return {
+    renderer,
+    scene,
+    camera,
+    render: () => {
+      renderer.render(scene, camera);
+    },
+    dispose: () => {
+      window.removeEventListener('resize', onResize);
+      renderer.dispose();
+      renderer.domElement.remove();
+    },
+  };
+}

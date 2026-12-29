@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "paprika": {
+      "command": "npx",
+      "args": ["-y", "paprika3d", "serve"],
+      "env": { "DO_NOT_TRACK": "1" }
+    }
+  }
+}
