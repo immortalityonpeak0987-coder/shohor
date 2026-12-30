@@ -103,7 +103,7 @@ const PRESET_TABLE: Record<GraphicsPreset, GraphicsSettings> = {
     particleCount: 1600,
     volumetricFog: true,
     postProcessing: true,
-    enableDof: false,
+    enableDof: true,
     exposure: 1.08,
   },
 };

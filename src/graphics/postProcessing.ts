@@ -45,11 +45,11 @@ export class PostProcessingManager {
     this.composer.addPass(this.gtaoPass);
 
     this.bokehPass = new BokehPass(scene, camera, {
-      focus: 10.0,
-      aperture: 0.00018,
-      maxblur: 0.0045,
+      focus: 6.5,
+      aperture: 0.00014,
+      maxblur: 0.0038,
     });
-    this.bokehPass.enabled = false;
+    this.bokehPass.enabled = settings.postProcessing && settings.enableDof;
     this.composer.addPass(this.bokehPass);
 
     this.gradePass = new ShaderPass(ColorGradingShader);
@@ -73,6 +73,11 @@ export class PostProcessingManager {
 
   public setAoEnabled(on: boolean): void {
     this.gtaoPass.enabled = this.enabled && on;
+  }
+
+  public setDofFocus(distance: number): void {
+    const u = this.bokehPass.uniforms as Record<string, { value: number }>;
+    if (u.focus) u.focus.value = distance;
   }
 
   public setCinematicDof(on: boolean, focus = 10, aperture = 0.00018, maxblur = 0.0045): void {

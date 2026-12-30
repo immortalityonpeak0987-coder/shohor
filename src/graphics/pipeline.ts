@@ -90,12 +90,19 @@ export class GraphicsPipeline {
     this.post.setCinematicDof(enabled, focus, aperture, maxblur);
   }
 
-  public renderFrame(frameDt: number, focusX: number, focusZ: number, taxiX: number, taxiY: number, taxiZ: number, taxiYaw: number): void {
+  public renderFrame(frameDt: number, focusX: number, focusY: number, focusZ: number, taxiX: number, taxiY: number, taxiZ: number, taxiYaw: number): void {
     this.lighting.updateShadowCenter(focusX, focusZ);
+    this.env.update(frameDt, focusX, focusZ);
     this.fog.follow(focusX, focusZ);
     this.particles.update(frameDt, focusX, focusZ);
     this.contactShadow.sync(taxiX, taxiY, taxiZ, taxiYaw);
     this.reflections?.update(this.camera.position.x, this.camera.position.z);
+
+    // Keep player/taxi & nearby road razor-sharp while softening distant skyline
+    const dx = this.camera.position.x - focusX;
+    const dy = this.camera.position.y - focusY;
+    const dz = this.camera.position.z - focusZ;
+    this.post.setDofFocus(Math.hypot(dx, dy, dz));
 
     this.renderer.info.autoReset = false;
     this.renderer.info.reset();

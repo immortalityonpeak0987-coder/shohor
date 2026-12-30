@@ -132,7 +132,7 @@ async function bootstrap(): Promise<void> {
       hud.update(frameDt, fps, targetPos, input.isPointerLocked(), mode, taxiSpeed, prompt, gfxLine);
 
       const tp = taxi.getInterpolatedPosition();
-      pipeline.renderFrame(frameDt, targetPos.x, targetPos.z, tp.x, tp.y, tp.z, Math.atan2(Math.sin(taxi.getForwardYaw()), Math.cos(taxi.getForwardYaw())));
+      pipeline.renderFrame(frameDt, targetPos.x, targetPos.y + 0.8, targetPos.z, tp.x, tp.y, tp.z, Math.atan2(Math.sin(taxi.getForwardYaw()), Math.cos(taxi.getForwardYaw())));
     },
   });
 
