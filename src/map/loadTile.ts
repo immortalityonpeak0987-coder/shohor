@@ -2,7 +2,9 @@ import * as THREE from 'three';
 import { CONFIG } from '../config';
 import type { PhysicsWorld } from '../world/physics';
 import { buildBuildings } from './buildings';
+import { buildStreetProps } from './props';
 import { buildFlatPolygons, buildRoads } from './roads';
+import { createGroundTexture } from './textures';
 import type { TileData } from './types';
 
 export async function loadMapTile(
@@ -19,10 +21,15 @@ export async function loadMapTile(
   const pad = CONFIG.map.groundMargin;
   const w = tile.bounds.width + pad * 2;
   const d = tile.bounds.depth + pad * 2;
+  const tileM = CONFIG.map.groundTileMeters;
 
   const ground = new THREE.Mesh(
     new THREE.PlaneGeometry(w, d),
-    new THREE.MeshStandardMaterial({ color: CONFIG.world.groundColor, roughness: 0.95, metalness: 0.0 }),
+    new THREE.MeshStandardMaterial({
+      map: createGroundTexture(w / tileM, d / tileM),
+      roughness: 0.96,
+      metalness: 0.0,
+    }),
   );
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
@@ -35,6 +42,7 @@ export async function loadMapTile(
   buildFlatPolygons(scene, tile.water, CONFIG.map.waterColor, CONFIG.map.waterY);
   buildRoads(scene, tile.roads);
   buildBuildings(scene, physics, tile.buildings);
+  buildStreetProps(scene, tile);
 
   return tile;
 }

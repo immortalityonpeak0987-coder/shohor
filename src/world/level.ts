@@ -30,11 +30,16 @@ export function addLighting(scene: THREE.Scene): LightingRig {
   scene.add(sun);
   scene.add(sun.target);
 
+  const texelWorld = (l.shadowExtent * 2) / l.shadowMapSize;
+
   return {
     sun,
     updateShadowCenter: (x: number, z: number) => {
-      sun.target.position.set(x, 0, z);
-      sun.position.set(x + l.sunPosition.x, l.sunPosition.y, z + l.sunPosition.z);
+      // Snap shadow frustum center to texel grid to prevent shadow swimming
+      const sx = Math.round(x / texelWorld) * texelWorld;
+      const sz = Math.round(z / texelWorld) * texelWorld;
+      sun.target.position.set(sx, 0, sz);
+      sun.position.set(sx + l.sunPosition.x, l.sunPosition.y, sz + l.sunPosition.z);
     },
   };
 }

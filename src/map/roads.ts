@@ -1,75 +1,60 @@
 import * as THREE from 'three';
 import { CONFIG } from '../config';
 import { mergeBufferGeometries } from './merge';
+import { createAsphaltTexture, createSidewalkTexture } from './textures';
 import type { TileRoad } from './types';
 
-const ROAD_WIDTH_MAP: Record<string, number> = {
-  motorway: 14,
-  trunk: 13,
-  primary: 11,
-  secondary: 9,
-  tertiary: 7.5,
-  unclassified: 6,
-  residential: 5.5,
-  living_street: 4.5,
-  service: 4,
-  pedestrian: 3.5,
-  footway: 2,
-  path: 1.8,
-  cycleway: 2,
-  steps: 2,
+export const ROAD_WIDTH_MAP: Record<string, number> = {
+  motorway: 14, trunk: 13, primary: 11, primary_link: 8.5,
+  secondary: 9, secondary_link: 7, tertiary: 7.5,
+  unclassified: 6, residential: 5.5, living_street: 4.5,
+  service: 4, pedestrian: 3.5, footway: 2, path: 1.8, cycleway: 2, steps: 2,
 };
 
-function isFootway(type: string): boolean {
+export function isMajorRoad(type: string): boolean {
+  return type === 'motorway' || type === 'trunk' || type === 'primary' || type === 'primary_link'
+    || type === 'secondary' || type === 'secondary_link' || type === 'tertiary';
+}
+
+export function isFootway(type: string): boolean {
   return type === 'footway' || type === 'path' || type === 'cycleway' || type === 'steps' || type === 'pedestrian';
 }
 
-function buildRibbon(pts: readonly [number, number][], width: number, y: number): THREE.BufferGeometry | null {
-  if (pts.length < 2) return null;
-  const hw = width * 0.5;
-  const segs = pts.length - 1;
-  const positions = new Float32Array(segs * 6 * 3);
-  const normals = new Float32Array(segs * 6 * 3);
-  let pi = 0;
+function pushQuad(
+  pos: number[], uv: number[],
+  a0x: number, a0z: number, a1x: number, a1z: number,
+  b0x: number, b0z: number, b1x: number, b1z: number,
+  y: number, u0: number, u1: number, v0: number, v1: number,
+): void {
+  pos.push(
+    a0x, y, a0z, b0x, y, b0z, b1x, y, b1z,
+    a0x, y, a0z, b1x, y, b1z, a1x, y, a1z,
+  );
+  uv.push(u0, v0, u0, v1, u1, v1, u0, v0, u1, v1, u1, v0);
+}
 
-  for (let i = 0; i < segs; i += 1) {
-    const [ax, az] = pts[i];
-    const [bx, bz] = pts[i + 1];
-    const dx = bx - ax;
-    const dz = bz - az;
-    const len = Math.hypot(dx, dz);
-    if (len < 0.05) continue;
-
-    // Perpendicular right vector in XZ plane
-    const nx = (-dz / len) * hw;
-    const nz = (dx / len) * hw;
-
-    const a0x = ax + nx; const a0z = az + nz;
-    const a1x = ax - nx; const a1z = az - nz;
-    const b0x = bx + nx; const b0z = bz + nz;
-    const b1x = bx - nx; const b1z = bz - nz;
-
-    // Two CCW triangles facing +Y
-    const tris = [
-      a0x, y, a0z, b0x, y, b0z, b1x, y, b1z,
-      a0x, y, a0z, b1x, y, b1z, a1x, y, a1z,
-    ];
-    for (let k = 0; k < tris.length; k += 1) {
-      positions[pi + k] = tris[k];
-    }
-    for (let v = 0; v < 6; v += 1) {
-      normals[pi + v * 3] = 0;
-      normals[pi + v * 3 + 1] = 1;
-      normals[pi + v * 3 + 2] = 0;
-    }
-    pi += 18;
-  }
-
-  if (pi === 0) return null;
+function toGeometry(pos: number[], uv: number[]): THREE.BufferGeometry | null {
+  if (pos.length === 0) return null;
+  const count = pos.length / 3;
+  const normals = new Float32Array(pos.length);
+  for (let i = 0; i < count; i += 1) normals[i * 3 + 1] = 1;
   const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.BufferAttribute(positions.subarray(0, pi), 3));
-  geo.setAttribute('normal', new THREE.BufferAttribute(normals.subarray(0, pi), 3));
+  geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
+  geo.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+  geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(uv), 2));
   return geo;
+}
+
+function addCapDisc(pos: number[], uv: number[], cx: number, cz: number, r: number, y: number): void {
+  const segs = 10;
+  for (let i = 0; i < segs; i += 1) {
+    const a0 = (i / segs) * Math.PI * 2;
+    const a1 = ((i + 1) / segs) * Math.PI * 2;
+    const x0 = cx + Math.cos(a0) * r; const z0 = cz + Math.sin(a0) * r;
+    const x1 = cx + Math.cos(a1) * r; const z1 = cz + Math.sin(a1) * r;
+    pos.push(cx, y, cz, x1, y, z1, x0, y, z0);
+    uv.push(0.5, 0.5, 0.5 + Math.cos(a1) * 0.4, 0.5 + Math.sin(a1) * 0.4, 0.5 + Math.cos(a0) * 0.4, 0.5 + Math.sin(a0) * 0.4);
+  }
 }
 
 export function buildFlatPolygons(
@@ -83,9 +68,7 @@ export function buildFlatPolygons(
     if (ring.length < 3) continue;
     const shape = new THREE.Shape();
     shape.moveTo(ring[0][0], -ring[0][1]);
-    for (let i = 1; i < ring.length; i += 1) {
-      shape.lineTo(ring[i][0], -ring[i][1]);
-    }
+    for (let i = 1; i < ring.length; i += 1) shape.lineTo(ring[i][0], -ring[i][1]);
     shape.closePath();
     const g = new THREE.ShapeGeometry(shape);
     g.rotateX(-Math.PI / 2);
@@ -94,49 +77,94 @@ export function buildFlatPolygons(
   }
   const merged = mergeBufferGeometries(geoms);
   if (!merged) return;
-  const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.95, metalness: 0.0 });
-  const mesh = new THREE.Mesh(merged, mat);
+  const mesh = new THREE.Mesh(merged, new THREE.MeshStandardMaterial({ color, roughness: 0.94, metalness: 0.0 }));
   mesh.receiveShadow = true;
   scene.add(mesh);
 }
 
+function addMergedLayer(scene: THREE.Scene, geoms: THREE.BufferGeometry[], mat: THREE.Material, receive = true): void {
+  const merged = mergeBufferGeometries(geoms);
+  if (!merged) return;
+  const mesh = new THREE.Mesh(merged, mat);
+  mesh.receiveShadow = receive;
+  scene.add(mesh);
+}
+
 export function buildRoads(scene: THREE.Scene, roads: readonly TileRoad[]): void {
-  const majorGeoms: THREE.BufferGeometry[] = [];
-  const footGeoms: THREE.BufferGeometry[] = [];
+  const m = CONFIG.map;
+  const majorP: number[] = []; const majorU: number[] = [];
+  const minorP: number[] = []; const minorU: number[] = [];
+  const footP: number[] = []; const footU: number[] = [];
+  const swP: number[] = []; const swU: number[] = [];
+  const curbP: number[] = []; const curbU: number[] = [];
+  const dashP: number[] = []; const dashU: number[] = [];
+  const edgeP: number[] = []; const edgeU: number[] = [];
 
   for (const r of roads) {
-    const w = ROAD_WIDTH_MAP[r.type] ?? CONFIG.map.defaultRoadWidth;
+    const w = ROAD_WIDTH_MAP[r.type] ?? m.defaultRoadWidth;
+    const hw = w * 0.5;
     const foot = isFootway(r.type);
-    const y = foot ? CONFIG.map.footwayY : CONFIG.map.roadY;
-    const g = buildRibbon(r.pts, w, y);
-    if (!g) continue;
-    if (foot) footGeoms.push(g);
-    else majorGeoms.push(g);
+    const major = isMajorRoad(r.type);
+    const targetP = foot ? footP : major ? majorP : minorP;
+    const targetU = foot ? footU : major ? majorU : minorU;
+    const ry = foot ? m.footwayY : major ? m.roadY : m.minorRoadY;
+    let dist = 0;
+
+    for (let i = 0; i < r.pts.length - 1; i += 1) {
+      const [ax, az] = r.pts[i];
+      const [bx, bz] = r.pts[i + 1];
+      const dx = bx - ax; const dz = bz - az;
+      const len = Math.hypot(dx, dz);
+      if (len < 0.05) continue;
+      const ux = dx / len; const uz = dz / len;
+      const nx = -uz; const nz = ux;
+      const v0 = dist / 8; const v1 = (dist + len) / 8;
+
+      pushQuad(targetP, targetU, ax + nx * hw, az + nz * hw, ax - nx * hw, az - nz * hw, bx + nx * hw, bz + nz * hw, bx - nx * hw, bz - nz * hw, ry, 0, 1, v0, v1);
+      if (!foot) {
+        addCapDisc(targetP, targetU, ax, az, hw, ry);
+        if (i === r.pts.length - 2) addCapDisc(targetP, targetU, bx, bz, hw, ry);
+
+        // Curbs & sidewalks on major & residential roads (visual only, non-blocking)
+        const swW = major ? m.sidewalkWidth : r.type === 'residential' ? m.minorSidewalkWidth : 0;
+        if (swW > 0) {
+          for (const side of [-1, 1]) {
+            const c0 = side * hw; const c1 = side * (hw + m.curbWidth); const s1 = side * (hw + m.curbWidth + swW);
+            const lo = side > 0 ? c0 : c1; const hi = side > 0 ? c1 : c0;
+            pushQuad(curbP, curbU, ax + nx * lo, az + nz * lo, ax + nx * hi, az + nz * hi, bx + nx * lo, bz + nz * lo, bx + nx * hi, bz + nz * hi, m.curbHeight, 0, 1, v0, v1);
+            const sl = side > 0 ? c1 : s1; const sh = side > 0 ? s1 : c1;
+            pushQuad(swP, swU, ax + nx * sl, az + nz * sl, ax + nx * sh, az + nz * sh, bx + nx * sl, bz + nz * sl, bx + nx * sh, bz + nz * sh, m.sidewalkY, 0, swW / 3, dist / 3, (dist + len) / 3);
+          }
+        }
+        // Dashed center markings & edge lines aligned to road segments
+        if (major && len >= 2.0) {
+          const eOff = hw - 0.35; const ew = m.edgeLineWidth * 0.5;
+          for (const side of [-1, 1]) {
+            const eo = side * eOff;
+            pushQuad(edgeP, edgeU, ax + nx * (eo + ew), az + nz * (eo + ew), ax + nx * (eo - ew), az + nz * (eo - ew), bx + nx * (eo + ew), bz + nz * (eo + ew), bx + nx * (eo - ew), bz + nz * (eo - ew), m.markingY, 0, 1, 0, 1);
+          }
+          const period = m.dashLength + m.dashGap;
+          const dw = m.dashWidth * 0.5;
+          for (let s = 1.2; s + m.dashLength <= len - 1.2; s += period) {
+            const sx0 = ax + ux * s; const sz0 = az + uz * s;
+            const sx1 = ax + ux * (s + m.dashLength); const sz1 = az + uz * (s + m.dashLength);
+            pushQuad(dashP, dashU, sx0 + nx * dw, sz0 + nz * dw, sx0 - nx * dw, sz0 - nz * dw, sx1 + nx * dw, sz1 + nz * dw, sx1 - nx * dw, sz1 - nz * dw, m.markingY, 0, 1, 0, 1);
+          }
+        }
+      }
+      dist += len;
+    }
   }
 
-  const majorMerged = mergeBufferGeometries(majorGeoms);
-  if (majorMerged) {
-    const mat = new THREE.MeshStandardMaterial({
-      color: CONFIG.map.roadColor,
-      roughness: 0.9,
-      metalness: 0.02,
-      polygonOffset: true,
-      polygonOffsetFactor: -1,
-    });
-    const mesh = new THREE.Mesh(majorMerged, mat);
-    mesh.receiveShadow = true;
-    scene.add(mesh);
-  }
-
-  const footMerged = mergeBufferGeometries(footGeoms);
-  if (footMerged) {
-    const mat = new THREE.MeshStandardMaterial({
-      color: CONFIG.map.footwayColor,
-      roughness: 0.95,
-      metalness: 0.0,
-    });
-    const mesh = new THREE.Mesh(footMerged, mat);
-    mesh.receiveShadow = true;
-    scene.add(mesh);
-  }
+  const pushLayer = (p: number[], u: number[], mat: THREE.Material): void => {
+    const g = toGeometry(p, u);
+    if (g) addMergedLayer(scene, [g], mat);
+  };
+  pushLayer(footP, footU, new THREE.MeshStandardMaterial({ color: m.footwayColor, roughness: 0.95 }));
+  pushLayer(minorP, minorU, new THREE.MeshStandardMaterial({ map: createAsphaltTexture(m.minorRoadColor, 18), roughness: 0.92, polygonOffset: true, polygonOffsetFactor: -1 }));
+  pushLayer(majorP, majorU, new THREE.MeshStandardMaterial({ map: createAsphaltTexture(m.majorRoadColor, 22), roughness: 0.88, polygonOffset: true, polygonOffsetFactor: -2 }));
+  pushLayer(swP, swU, new THREE.MeshStandardMaterial({ map: createSidewalkTexture(), roughness: 0.94 }));
+  pushLayer(curbP, curbU, new THREE.MeshStandardMaterial({ color: m.curbColor, roughness: 0.85 }));
+  pushLayer(edgeP, edgeU, new THREE.MeshStandardMaterial({ color: m.edgeMarkingColor, roughness: 0.78, polygonOffset: true, polygonOffsetFactor: -3 }));
+  pushLayer(dashP, dashU, new THREE.MeshStandardMaterial({ color: m.markingColor, roughness: 0.72, polygonOffset: true, polygonOffsetFactor: -3 }));
 }
