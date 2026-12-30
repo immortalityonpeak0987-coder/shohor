@@ -2,6 +2,7 @@ import RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
 import { CONFIG } from '../config';
 import type { InputManager } from '../core/input';
+import type { MaterialLibrary } from '../graphics/materials';
 import type { Vec3State } from '../player/controller';
 import type { PhysicsWorld } from '../world/physics';
 import { createTaxiMesh, type TaxiVisual } from './taxiMesh';
@@ -37,10 +38,11 @@ export class Taxi {
   constructor(
     scene: THREE.Scene,
     physics: PhysicsWorld,
+    mats: MaterialLibrary,
     spawn?: { x: number; y: number; z: number; yaw: number },
   ) {
     const s = spawn ?? CONFIG.taxi.spawn;
-    this.visual = createTaxiMesh();
+    this.visual = createTaxiMesh(mats);
     this.mesh = this.visual.root;
     scene.add(this.mesh);
 

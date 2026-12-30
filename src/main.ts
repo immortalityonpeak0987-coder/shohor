@@ -4,6 +4,7 @@ import { InputManager } from './core/input';
 import { GameLoop } from './core/loop';
 import { createRenderer } from './core/renderer';
 import { GraphicsEngine } from './graphics/manager';
+import { MaterialLibrary } from './graphics/materials';
 import type { GraphicsPreset } from './graphics/settings';
 import { loadMapTile } from './map/loadTile';
 import { PlayerController, type Vec3State } from './player/controller';
@@ -48,13 +49,14 @@ async function bootstrap(): Promise<void> {
   const gfx = new GraphicsEngine(view.renderer, 'ultra');
   view.applySettings(gfx.getSettings());
   gfx.onPresetChange((s) => view.applySettings(s));
+  const mats = new MaterialLibrary(gfx.getSettings());
   const input = new InputManager(view.renderer.domElement);
   const lighting = addLighting(view.scene);
 
-  const tile = await loadMapTile(CONFIG.map.tileUrl, view.scene, physics);
+  const tile = await loadMapTile(CONFIG.map.tileUrl, view.scene, physics, mats);
   const s = tile.spawn;
 
-  const taxi = new Taxi(view.scene, physics, {
+  const taxi = new Taxi(view.scene, physics, mats, {
     x: s.x,
     y: CONFIG.taxi.spawn.y,
     z: s.z,

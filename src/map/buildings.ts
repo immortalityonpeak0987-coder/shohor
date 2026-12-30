@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { CONFIG } from '../config';
+import type { MaterialLibrary } from '../graphics/materials';
 import type { PhysicsWorld } from '../world/physics';
 import { mergeBufferGeometries } from './merge';
-import { createFacadeTexture, createRoofTexture } from './textures';
 import type { TileBuilding } from './types';
 
 function hash(n: number): number {
@@ -84,6 +84,7 @@ export function buildBuildings(
   scene: THREE.Scene,
   physics: PhysicsWorld,
   buildings: readonly TileBuilding[],
+  mats: MaterialLibrary,
 ): void {
   const m = CONFIG.map;
   const palette = m.buildingPalette;
@@ -151,13 +152,7 @@ export function buildBuildings(
   for (let bIdx = 0; bIdx < wallBuckets.length; bIdx += 1) {
     const merged = mergeBufferGeometries(wallBuckets[bIdx]);
     if (!merged) continue;
-    const pal = palette[bIdx];
-    const mat = new THREE.MeshStandardMaterial({
-      map: createFacadeTexture(pal.wall, pal.trim, pal.shutter),
-      roughness: 0.84,
-      metalness: 0.03,
-    });
-    const mesh = new THREE.Mesh(merged, mat);
+    const mesh = new THREE.Mesh(merged, mats.facadeMaterials[bIdx]);
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     scene.add(mesh);
@@ -165,13 +160,13 @@ export function buildBuildings(
 
   const roofMerged = mergeBufferGeometries(roofGeoms);
   if (roofMerged) {
-    const mesh = new THREE.Mesh(roofMerged, new THREE.MeshStandardMaterial({ map: createRoofTexture(m.roofColor), roughness: 0.94 }));
+    const mesh = new THREE.Mesh(roofMerged, mats.roof);
     mesh.receiveShadow = true;
     scene.add(mesh);
   }
   const corniceMerged = mergeBufferGeometries(corniceGeoms);
   if (corniceMerged) {
-    const mesh = new THREE.Mesh(corniceMerged, new THREE.MeshStandardMaterial({ color: m.corniceColor, roughness: 0.88 }));
+    const mesh = new THREE.Mesh(corniceMerged, mats.cornice);
     mesh.receiveShadow = true;
     scene.add(mesh);
   }

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { CONFIG } from '../config';
+import type { MaterialLibrary } from '../graphics/materials';
 import { mergeBufferGeometries } from './merge';
-import { createAsphaltTexture, createSidewalkTexture } from './textures';
 import type { TileRoad } from './types';
 
 export const ROAD_WIDTH_MAP: Record<string, number> = {
@@ -90,7 +90,7 @@ function addMergedLayer(scene: THREE.Scene, geoms: THREE.BufferGeometry[], mat: 
   scene.add(mesh);
 }
 
-export function buildRoads(scene: THREE.Scene, roads: readonly TileRoad[]): void {
+export function buildRoads(scene: THREE.Scene, roads: readonly TileRoad[], mats: MaterialLibrary): void {
   const m = CONFIG.map;
   const majorP: number[] = []; const majorU: number[] = [];
   const minorP: number[] = []; const minorU: number[] = [];
@@ -160,11 +160,11 @@ export function buildRoads(scene: THREE.Scene, roads: readonly TileRoad[]): void
     const g = toGeometry(p, u);
     if (g) addMergedLayer(scene, [g], mat);
   };
-  pushLayer(footP, footU, new THREE.MeshStandardMaterial({ color: m.footwayColor, roughness: 0.95 }));
-  pushLayer(minorP, minorU, new THREE.MeshStandardMaterial({ map: createAsphaltTexture(m.minorRoadColor, 18), roughness: 0.92, polygonOffset: true, polygonOffsetFactor: -1 }));
-  pushLayer(majorP, majorU, new THREE.MeshStandardMaterial({ map: createAsphaltTexture(m.majorRoadColor, 22), roughness: 0.88, polygonOffset: true, polygonOffsetFactor: -2 }));
-  pushLayer(swP, swU, new THREE.MeshStandardMaterial({ map: createSidewalkTexture(), roughness: 0.94 }));
-  pushLayer(curbP, curbU, new THREE.MeshStandardMaterial({ color: m.curbColor, roughness: 0.85 }));
-  pushLayer(edgeP, edgeU, new THREE.MeshStandardMaterial({ color: m.edgeMarkingColor, roughness: 0.78, polygonOffset: true, polygonOffsetFactor: -3 }));
-  pushLayer(dashP, dashU, new THREE.MeshStandardMaterial({ color: m.markingColor, roughness: 0.72, polygonOffset: true, polygonOffsetFactor: -3 }));
+  pushLayer(footP, footU, mats.footway);
+  pushLayer(minorP, minorU, mats.minorRoad);
+  pushLayer(majorP, majorU, mats.majorRoad);
+  pushLayer(swP, swU, mats.sidewalk);
+  pushLayer(curbP, curbU, mats.curb);
+  pushLayer(edgeP, edgeU, mats.edgeMarking);
+  pushLayer(dashP, dashU, mats.dashMarking);
 }

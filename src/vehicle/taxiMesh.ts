@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { CONFIG } from '../config';
+import type { MaterialLibrary } from '../graphics/materials';
 
 export interface WheelVisual {
   readonly pivot: THREE.Group;
@@ -11,23 +12,15 @@ export interface TaxiVisual {
   readonly wheels: readonly WheelVisual[];
 }
 
-export function createTaxiMesh(): TaxiVisual {
+export function createTaxiMesh(mats: MaterialLibrary): TaxiVisual {
   const t = CONFIG.taxi;
   const root = new THREE.Group();
 
-  const yellowMat = new THREE.MeshStandardMaterial({ color: t.bodyColor, roughness: 0.35, metalness: 0.15 });
-  const trimMat = new THREE.MeshStandardMaterial({ color: t.trimColor, roughness: 0.65, metalness: 0.2 });
-  const windowMat = new THREE.MeshStandardMaterial({ color: t.windowColor, roughness: 0.15, metalness: 0.5 });
-  const headMat = new THREE.MeshStandardMaterial({
-    color: t.headlightColor,
-    emissive: t.headlightColor,
-    emissiveIntensity: 0.8,
-  });
-  const tailMat = new THREE.MeshStandardMaterial({
-    color: t.taillightColor,
-    emissive: t.taillightColor,
-    emissiveIntensity: 0.6,
-  });
+  const yellowMat = mats.taxiPaint;
+  const trimMat = mats.taxiTrim;
+  const windowMat = mats.taxiGlass;
+  const headMat = mats.taxiHeadlight;
+  const tailMat = mats.taxiTaillight;
 
   // Lower body shell (+Z is front)
   const lower = new THREE.Mesh(new THREE.BoxGeometry(t.bodyWidth, 0.54, t.bodyLength), yellowMat);
@@ -122,8 +115,8 @@ export function createTaxiMesh(): TaxiVisual {
   }
 
   // 4 wheels (FL, FR, RL, RR matching physics wheel indices)
-  const tireMat = new THREE.MeshStandardMaterial({ color: t.tireColor, roughness: 0.85, metalness: 0.05 });
-  const hubMat = new THREE.MeshStandardMaterial({ color: t.hubColor, roughness: 0.3, metalness: 0.7 });
+  const tireMat = mats.taxiTire;
+  const hubMat = mats.taxiHub;
   const tireGeo = new THREE.CylinderGeometry(t.wheelRadius, t.wheelRadius, t.wheelWidth, 16);
   tireGeo.rotateZ(Math.PI / 2);
   const hubGeo = new THREE.CylinderGeometry(t.wheelRadius * 0.48, t.wheelRadius * 0.48, t.wheelWidth + 0.02, 12);
