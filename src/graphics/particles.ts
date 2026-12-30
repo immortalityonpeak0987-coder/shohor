@@ -16,6 +16,7 @@ export class ParticleSystem {
   public readonly points: THREE.Points;
   private readonly geometry: THREE.BufferGeometry;
   private readonly material: THREE.PointsMaterial;
+  private readonly spriteTex: THREE.CanvasTexture;
   private readonly positions: Float32Array;
   private readonly speeds: Float32Array;
   private activeCount: number;
@@ -39,11 +40,26 @@ export class ParticleSystem {
     this.geometry.setAttribute('position', new THREE.BufferAttribute(this.positions, 3));
     this.geometry.setDrawRange(0, this.activeCount);
 
+    const sCanvas = document.createElement('canvas');
+    sCanvas.width = 32;
+    sCanvas.height = 32;
+    const sCtx = sCanvas.getContext('2d');
+    if (sCtx) {
+      const grad = sCtx.createRadialGradient(16, 16, 1, 16, 16, 15);
+      grad.addColorStop(0, 'rgba(255,255,255,1)');
+      grad.addColorStop(0.5, 'rgba(255,255,255,0.45)');
+      grad.addColorStop(1, 'rgba(255,255,255,0)');
+      sCtx.fillStyle = grad;
+      sCtx.fillRect(0, 0, 32, 32);
+    }
+    this.spriteTex = new THREE.CanvasTexture(sCanvas);
+
     this.material = new THREE.PointsMaterial({
       color: 0xfff0d4,
-      size: 0.14,
+      map: this.spriteTex,
+      size: 0.16,
       transparent: true,
-      opacity: 0.32,
+      opacity: 0.3,
       depthWrite: false,
       sizeAttenuation: true,
     });
@@ -114,5 +130,6 @@ export class ParticleSystem {
     this.points.removeFromParent();
     this.geometry.dispose();
     this.material.dispose();
+    this.spriteTex.dispose();
   }
 }

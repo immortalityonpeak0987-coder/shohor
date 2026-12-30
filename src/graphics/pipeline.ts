@@ -97,6 +97,8 @@ export class GraphicsPipeline {
     this.contactShadow.sync(taxiX, taxiY, taxiZ, taxiYaw);
     this.reflections?.update(this.camera.position.x, this.camera.position.z);
 
+    this.renderer.info.autoReset = false;
+    this.renderer.info.reset();
     this.post.render(this.scene, this.camera);
     this.engine.monitor.sample(this.renderer, frameDt);
 

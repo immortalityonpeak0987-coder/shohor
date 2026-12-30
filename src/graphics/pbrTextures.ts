@@ -81,6 +81,18 @@ export interface PbrMapSet {
   readonly displacementMap?: THREE.CanvasTexture;
 }
 
+function smoothPatch(x: number, y: number, size: number, cell: number): number {
+  const gx = (x / cell); const gy = (y / cell);
+  const x0 = Math.floor(gx); const y0 = Math.floor(gy);
+  const fx = gx - x0; const fy = gy - y0;
+  const sx = fx * fx * (3 - 2 * fx); const sy = fy * fy * (3 - 2 * fy);
+  const period = Math.max(1, Math.floor(size / cell));
+  const v = (ix: number, iy: number): number => hash(((iy % period + period) % period) * 37.3 + ((ix % period + period) % period) * 19.1);
+  const a = v(x0, y0) * (1 - sx) + v(x0 + 1, y0) * sx;
+  const b = v(x0, y0 + 1) * (1 - sx) + v(x0 + 1, y0 + 1) * sx;
+  return a * (1 - sy) + b * sy;
+}
+
 export function createAsphaltPbrMaps(size: number, aniso: number, wetBias = 0): PbrMapSet {
   const h = new Float32Array(size * size);
   const r = new Float32Array(size * size);
@@ -90,12 +102,11 @@ export function createAsphaltPbrMaps(size: number, aniso: number, wetBias = 0): 
       const i = y * size + x;
       const u = x / size;
       const fine = hash(i * 0.37);
-      const patch = hash(Math.floor(x / 8) * 19.1 + Math.floor(y / 8) * 37.3);
-      h[i] = fine * 0.55 + patch * 0.45;
-      // Damp tire tracks & subtle puddles lower roughness for crisp specular gleam
+      const patch = smoothPatch(x, y, size, 16) * 0.7 + smoothPatch(x, y, size, 8) * 0.3;
+      h[i] = fine * 0.45 + patch * 0.55;
       const track = Math.abs(u - 0.27) < 0.08 || Math.abs(u - 0.73) < 0.08 ? -0.18 : 0;
-      const puddle = patch > 0.76 ? -0.45 : 0;
-      r[i] = Math.min(0.98, Math.max(0.14, 0.84 + (fine - 0.5) * 0.14 + track + puddle * wetBias));
+      const puddle = Math.max(0, (patch - 0.56) * 2.1);
+      r[i] = Math.min(0.98, Math.max(0.14, 0.84 + (fine - 0.5) * 0.14 + track - puddle * 0.5 * wetBias));
       ao[i] = Math.min(1, 0.78 + h[i] * 0.22);
     }
   }
