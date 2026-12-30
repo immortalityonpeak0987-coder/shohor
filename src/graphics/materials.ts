@@ -47,25 +47,17 @@ export class MaterialLibrary {
     const sz = Math.min(256, settings.textureSize);
     const aniso = settings.anisotropy;
 
-    this.taxiPaint = this.regMat(new THREE.MeshPhysicalMaterial({
-      color: t.bodyColor,
-      roughness: 0.22,
-      metalness: 0.28,
-      clearcoat: 1.0,
-      clearcoatRoughness: 0.08,
-      reflectivity: 1.0,
-      envMapIntensity: 1.6,
-    }));
-    this.taxiGlass = this.regMat(new THREE.MeshPhysicalMaterial({
-      color: t.windowColor,
-      roughness: 0.05,
-      metalness: 0.12,
-      clearcoat: 1.0,
-      clearcoatRoughness: 0.03,
-      ior: 1.52,
-      reflectivity: 1.0,
-      envMapIntensity: 1.6,
-    }));
+    const prCanvas = document.createElement('canvas');
+    prCanvas.width = 64; prCanvas.height = 64;
+    const prCtx = prCanvas.getContext('2d');
+    if (prCtx) for (let i = 0; i < 4096; i += 1) {
+      const v = 38 + Math.floor((((Math.sin(i * 12.9898) * 43758.5453) % 1) + 1) % 1 * 42);
+      prCtx.fillStyle = `rgb(${v},${v},${v})`; prCtx.fillRect(i % 64, (i / 64) | 0, 1, 1);
+    }
+    const paintRough = this.regTex(new THREE.CanvasTexture(prCanvas));
+    paintRough.colorSpace = THREE.NoColorSpace; paintRough.wrapS = paintRough.wrapT = THREE.RepeatWrapping; paintRough.repeat.set(4, 4);
+    this.taxiPaint = this.regMat(new THREE.MeshPhysicalMaterial({ color: t.bodyColor, roughness: 1.0, roughnessMap: paintRough, metalness: 0.28, clearcoat: 1.0, clearcoatRoughness: 0.08, reflectivity: 1.0, envMapIntensity: 1.6 }));
+    this.taxiGlass = this.regMat(new THREE.MeshPhysicalMaterial({ color: t.windowColor, roughness: 0.05, metalness: 0.12, clearcoat: 1.0, clearcoatRoughness: 0.03, ior: 1.52, reflectivity: 1.0, envMapIntensity: 1.6 }));
     this.taxiTrim = this.regMat(new THREE.MeshStandardMaterial({ color: t.trimColor, roughness: 0.62, metalness: 0.25 }));
     this.taxiTire = this.regMat(new THREE.MeshStandardMaterial({ color: t.tireColor, roughness: 0.9, metalness: 0.02 }));
     this.taxiHub = this.regMat(new THREE.MeshStandardMaterial({ color: t.hubColor, roughness: 0.26, metalness: 0.82 }));
@@ -126,7 +118,9 @@ export class MaterialLibrary {
     this.dashMarking = this.regMat(new THREE.MeshStandardMaterial({ color: m.markingColor, roughness: 0.68, polygonOffset: true, polygonOffsetFactor: -3 }));
 
     const roofMap = this.regTex(createRoofTexture(m.roofColor));
-    this.roof = this.regMat(new THREE.MeshStandardMaterial({ map: roofMap, roughness: 0.94 }));
+    const roofPbr = createAsphaltPbrMaps(Math.min(128, sz), aniso, 0.25);
+    this.regTex(roofPbr.normalMap, roofPbr.roughnessMap, roofPbr.aoMap);
+    this.roof = this.regMat(new THREE.MeshStandardMaterial({ map: roofMap, roughnessMap: roofPbr.roughnessMap, aoMap: roofPbr.aoMap, aoMapIntensity: 0.65, roughness: 1.0 }));
     this.cornice = this.regMat(new THREE.MeshStandardMaterial({ color: m.corniceColor, roughness: 0.88 }));
 
     const facadePbr = createFacadePbrMaps(sz, aniso);

@@ -98,6 +98,7 @@ export class PostProcessingManager {
     u.uTint.value = p.tint;
     u.uLift.value = p.lift;
     u.uGain.value = p.gain;
+    u.uVignette.value = p.vignette;
   }
 
   public resize(): void {

@@ -105,8 +105,8 @@ export function createAsphaltPbrMaps(size: number, aniso: number, wetBias = 0): 
       const patch = smoothPatch(x, y, size, 16) * 0.7 + smoothPatch(x, y, size, 8) * 0.3;
       h[i] = fine * 0.45 + patch * 0.55;
       const track = Math.abs(u - 0.27) < 0.08 || Math.abs(u - 0.73) < 0.08 ? -0.18 : 0;
-      const puddle = Math.max(0, (patch - 0.56) * 2.1);
-      r[i] = Math.min(0.98, Math.max(0.14, 0.84 + (fine - 0.5) * 0.14 + track - puddle * 0.5 * wetBias));
+      const puddle = Math.max(0, (patch - 0.52) * 2.4);
+      r[i] = Math.min(0.98, Math.max(0.08, 0.88 + (fine - 0.5) * 0.16 + track - puddle * 0.65 * wetBias));
       ao[i] = Math.min(1, 0.78 + h[i] * 0.22);
     }
   }

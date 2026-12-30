@@ -90,7 +90,14 @@ async function bootstrap(): Promise<void> {
   const exitPos: Vec3State = { x: 0, y: 0, z: 0 };
   let mode: GameMode = 'walk';
 
+  const ENV_ORDER: readonly EnvironmentPreset[] = ['daylight', 'afternoon', 'golden_hour', 'overcast', 'evening', 'night'];
+  let envIdx = 0;
+
   const handleInteract = (): void => {
+    if (input.consumeCycleEnv()) {
+      envIdx = (envIdx + 1) % ENV_ORDER.length;
+      pipeline.setEnvironmentPreset(ENV_ORDER[envIdx]);
+    }
     if (!input.consumeInteract()) return;
     if (mode === 'walk' && taxi.canEnter(player.getPosition())) {
       mode = 'drive';
@@ -128,7 +135,8 @@ async function bootstrap(): Promise<void> {
       else if (taxi.canEnter(player.getPosition())) prompt = 'E to enter';
 
       const perf = pipeline.engine.getPerfSnapshot();
-      const gfxLine = `GFX: ${pipeline.engine.getSettings().preset.toUpperCase()} · ${perf.calls} dc · ${(perf.triangles / 1000).toFixed(0)}k tris`;
+      const envName = pipeline.engine.getEnvironmentPreset().replace('_', ' ').toUpperCase();
+      const gfxLine = `GFX: ${pipeline.engine.getSettings().preset.toUpperCase()} · ${envName} (C) · ${perf.calls} dc · ${(perf.triangles / 1000).toFixed(0)}k tris`;
       hud.update(frameDt, fps, targetPos, input.isPointerLocked(), mode, taxiSpeed, prompt, gfxLine);
 
       const tp = taxi.getInterpolatedPosition();
