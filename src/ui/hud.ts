@@ -74,6 +74,7 @@ export class Hud {
     mode: 'walk' | 'drive',
     taxiSpeedKmh: number,
     promptText: string,
+    gfxText = '',
   ): void {
     this.lockHintEl.textContent = pointerLocked
       ? 'Mouse locked (Esc to unlock)'
@@ -88,10 +89,11 @@ export class Hud {
     if (this.updateAccum < 0.1) return;
     this.updateAccum = 0;
 
-    this.statsEl.textContent =
+    const base =
       mode === 'drive'
         ? `FPS: ${fps.toFixed(0)}\nSPEED: ${taxiSpeedKmh.toFixed(1)} km/h\nPOS: ${pos.x.toFixed(2)}, ${pos.y.toFixed(2)}, ${pos.z.toFixed(2)}`
         : `FPS: ${fps.toFixed(0)}\nPOS: ${pos.x.toFixed(2)}, ${pos.y.toFixed(2)}, ${pos.z.toFixed(2)}`;
+    this.statsEl.textContent = gfxText ? `${base}\n${gfxText}` : base;
   }
 
   public dispose(): void {

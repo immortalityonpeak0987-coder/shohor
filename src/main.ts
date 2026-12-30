@@ -3,6 +3,8 @@ import { CONFIG } from './config';
 import { InputManager } from './core/input';
 import { GameLoop } from './core/loop';
 import { createRenderer } from './core/renderer';
+import { GraphicsEngine } from './graphics/manager';
+import type { GraphicsPreset } from './graphics/settings';
 import { loadMapTile } from './map/loadTile';
 import { PlayerController, type Vec3State } from './player/controller';
 import { Hud } from './ui/hud';
@@ -20,12 +22,21 @@ export interface GameObservation {
   taxiSpeed: number;
   grounded: boolean;
   fps: number;
+  gfx: {
+    preset: GraphicsPreset;
+    calls: number;
+    triangles: number;
+    geometries: number;
+    textures: number;
+    frameMs: number;
+  };
 }
 
 declare global {
   interface Window {
     __game?: {
       observe: () => GameObservation;
+      setGraphicsPreset: (preset: GraphicsPreset) => void;
     };
   }
 }
@@ -34,6 +45,9 @@ async function bootstrap(): Promise<void> {
   const loading = new LoadingScreen();
   const physics = await PhysicsWorld.create();
   const view = createRenderer();
+  const gfx = new GraphicsEngine(view.renderer, 'ultra');
+  view.applySettings(gfx.getSettings());
+  gfx.onPresetChange((s) => view.applySettings(s));
   const input = new InputManager(view.renderer.domElement);
   const lighting = addLighting(view.scene);
 
@@ -119,14 +133,18 @@ async function bootstrap(): Promise<void> {
         prompt = 'E to enter';
       }
 
-      hud.update(frameDt, fps, targetPos, input.isPointerLocked(), mode, taxiSpeed, prompt);
+      const perf = gfx.getPerfSnapshot();
+      const gfxLine = `GFX: ${gfx.getSettings().preset.toUpperCase()} · ${perf.calls} dc · ${(perf.triangles / 1000).toFixed(0)}k tris`;
+      hud.update(frameDt, fps, targetPos, input.isPointerLocked(), mode, taxiSpeed, prompt, gfxLine);
       view.render();
+      gfx.monitor.sample(view.renderer, frameDt);
     },
   });
 
   window.__game = {
     observe: () => {
       const p = mode === 'drive' ? taxi.getInterpolatedPosition() : player.getPosition();
+      const perf = gfx.getPerfSnapshot();
       return {
         mode,
         position: { x: p.x, y: p.y, z: p.z },
@@ -134,7 +152,18 @@ async function bootstrap(): Promise<void> {
         taxiSpeed: taxi.getSpeedKmh(),
         grounded: player.isGrounded(),
         fps: loop.getFps(),
+        gfx: {
+          preset: gfx.getSettings().preset,
+          calls: perf.calls,
+          triangles: perf.triangles,
+          geometries: perf.geometries,
+          textures: perf.textures,
+          frameMs: perf.frameMs,
+        },
       };
+    },
+    setGraphicsPreset: (preset) => {
+      gfx.setPreset(preset);
     },
   };
 
