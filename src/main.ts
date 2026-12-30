@@ -3,9 +3,8 @@ import { CONFIG } from './config';
 import { InputManager } from './core/input';
 import { GameLoop } from './core/loop';
 import { createRenderer } from './core/renderer';
-import { EnvironmentManager } from './graphics/environment';
-import { GraphicsEngine } from './graphics/manager';
-import { MaterialLibrary } from './graphics/materials';
+import type { ParticleMode } from './graphics/particles';
+import { GraphicsPipeline } from './graphics/pipeline';
 import type { EnvironmentPreset, GraphicsPreset } from './graphics/settings';
 import { loadMapTile } from './map/loadTile';
 import { PlayerController, type Vec3State } from './player/controller';
@@ -26,6 +25,7 @@ export interface GameObservation {
   fps: number;
   gfx: {
     preset: GraphicsPreset;
+    envPreset: EnvironmentPreset;
     calls: number;
     triangles: number;
     geometries: number;
@@ -40,6 +40,8 @@ declare global {
       observe: () => GameObservation;
       setGraphicsPreset: (preset: GraphicsPreset) => void;
       setEnvironmentPreset: (preset: EnvironmentPreset) => void;
+      setParticleMode: (mode: ParticleMode) => void;
+      setCinematicDof: (enabled: boolean, focus?: number, aperture?: number, maxblur?: number) => void;
     };
   }
 }
@@ -48,28 +50,22 @@ async function bootstrap(): Promise<void> {
   const loading = new LoadingScreen();
   const physics = await PhysicsWorld.create();
   const view = createRenderer();
-  const gfx = new GraphicsEngine(view.renderer, 'ultra');
-  view.applySettings(gfx.getSettings());
-  const mats = new MaterialLibrary(gfx.getSettings());
-  const input = new InputManager(view.renderer.domElement);
   const lighting = addLighting(view.scene);
-  const env = new EnvironmentManager(view.renderer, view.scene);
-  const applyEnv = (preset: EnvironmentPreset): void => {
-    gfx.setEnvironmentPreset(preset);
-    const params = env.applyPreset(preset);
-    lighting.applyEnvironment(params, env.getSunDirection());
-  };
-  applyEnv('daylight');
-  lighting.applyGraphicsSettings(gfx.getSettings());
-  gfx.onPresetChange((s) => {
-    view.applySettings(s);
-    lighting.applyGraphicsSettings(s);
-  });
+  const pipeline = new GraphicsPipeline(
+    view.renderer,
+    view.scene,
+    view.camera,
+    lighting,
+    (s) => view.applySettings(s),
+    'ultra',
+  );
+  const input = new InputManager(view.renderer.domElement);
 
-  const tile = await loadMapTile(CONFIG.map.tileUrl, view.scene, physics, mats);
+  const tile = await loadMapTile(CONFIG.map.tileUrl, view.scene, physics, pipeline.materials);
   const s = tile.spawn;
+  pipeline.initReflections(s.x, s.z, s.yaw);
 
-  const taxi = new Taxi(view.scene, physics, mats, {
+  const taxi = new Taxi(view.scene, physics, pipeline.materials, {
     x: s.x,
     y: CONFIG.taxi.spawn.y,
     z: s.z,
@@ -85,7 +81,6 @@ async function bootstrap(): Promise<void> {
   const px = s.x - Math.sin(s.yaw) * 3.2;
   const pz = s.z - Math.cos(s.yaw) * 3.2;
   player.teleport(px, CONFIG.player.spawn.y, pz);
-  lighting.updateShadowCenter(px, pz);
 
   const camera = new ThirdPersonCamera(view.camera, player.getPosition());
   camera.setChaseYaw(Math.atan2(-Math.sin(s.yaw), -Math.cos(s.yaw)));
@@ -93,7 +88,6 @@ async function bootstrap(): Promise<void> {
   const hud = new Hud();
   const setPlayerOpacity = (opacity: number): void => player.setOpacity(opacity);
   const exitPos: Vec3State = { x: 0, y: 0, z: 0 };
-
   let mode: GameMode = 'walk';
 
   const handleInteract = (): void => {
@@ -115,9 +109,7 @@ async function bootstrap(): Promise<void> {
   const loop = new GameLoop({
     onFixedUpdate: (fixedDt) => {
       handleInteract();
-      if (mode === 'walk') {
-        player.fixedUpdate(fixedDt, input, camera.getYaw());
-      }
+      if (mode === 'walk') player.fixedUpdate(fixedDt, input, camera.getYaw());
       taxi.fixedUpdate(fixedDt, input, mode === 'drive');
       physics.step();
     },
@@ -128,38 +120,26 @@ async function bootstrap(): Promise<void> {
 
       const targetPos = isDriving ? taxi.getInterpolatedPosition() : player.getInterpolatedPosition();
       const excludeCol = isDriving ? taxi.chassisCollider : player.collider;
-      lighting.updateShadowCenter(targetPos.x, targetPos.z);
-      camera.update(
-        frameDt,
-        input,
-        targetPos,
-        physics,
-        excludeCol,
-        setPlayerOpacity,
-        isDriving,
-        taxi.getForwardYaw(),
-      );
+      camera.update(frameDt, input, targetPos, physics, excludeCol, setPlayerOpacity, isDriving, taxi.getForwardYaw());
 
       const taxiSpeed = taxi.getSpeedKmh();
       let prompt = '';
-      if (isDriving) {
-        prompt = taxi.canExit() ? 'E to exit' : 'Slow under 5 km/h to exit';
-      } else if (taxi.canEnter(player.getPosition())) {
-        prompt = 'E to enter';
-      }
+      if (isDriving) prompt = taxi.canExit() ? 'E to exit' : 'Slow under 5 km/h to exit';
+      else if (taxi.canEnter(player.getPosition())) prompt = 'E to enter';
 
-      const perf = gfx.getPerfSnapshot();
-      const gfxLine = `GFX: ${gfx.getSettings().preset.toUpperCase()} · ${perf.calls} dc · ${(perf.triangles / 1000).toFixed(0)}k tris`;
+      const perf = pipeline.engine.getPerfSnapshot();
+      const gfxLine = `GFX: ${pipeline.engine.getSettings().preset.toUpperCase()} · ${perf.calls} dc · ${(perf.triangles / 1000).toFixed(0)}k tris`;
       hud.update(frameDt, fps, targetPos, input.isPointerLocked(), mode, taxiSpeed, prompt, gfxLine);
-      view.render();
-      gfx.monitor.sample(view.renderer, frameDt);
+
+      const tp = taxi.getInterpolatedPosition();
+      pipeline.renderFrame(frameDt, targetPos.x, targetPos.z, tp.x, tp.y, tp.z, Math.atan2(Math.sin(taxi.getForwardYaw()), Math.cos(taxi.getForwardYaw())));
     },
   });
 
   window.__game = {
     observe: () => {
       const p = mode === 'drive' ? taxi.getInterpolatedPosition() : player.getPosition();
-      const perf = gfx.getPerfSnapshot();
+      const perf = pipeline.engine.getPerfSnapshot();
       return {
         mode,
         position: { x: p.x, y: p.y, z: p.z },
@@ -168,7 +148,8 @@ async function bootstrap(): Promise<void> {
         grounded: player.isGrounded(),
         fps: loop.getFps(),
         gfx: {
-          preset: gfx.getSettings().preset,
+          preset: pipeline.engine.getSettings().preset,
+          envPreset: pipeline.engine.getEnvironmentPreset(),
           calls: perf.calls,
           triangles: perf.triangles,
           geometries: perf.geometries,
@@ -177,12 +158,10 @@ async function bootstrap(): Promise<void> {
         },
       };
     },
-    setGraphicsPreset: (preset) => {
-      gfx.setPreset(preset);
-    },
-    setEnvironmentPreset: (preset) => {
-      applyEnv(preset);
-    },
+    setGraphicsPreset: (preset) => pipeline.engine.setPreset(preset),
+    setEnvironmentPreset: (preset) => pipeline.setEnvironmentPreset(preset),
+    setParticleMode: (mode) => pipeline.setParticleMode(mode),
+    setCinematicDof: (on, f, a, m) => pipeline.setCinematicDof(on, f, a, m),
   };
 
   loading.hide();
