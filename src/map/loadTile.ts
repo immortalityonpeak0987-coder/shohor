@@ -24,8 +24,8 @@ export async function loadMapTile(
   const d = tile.bounds.depth + pad * 2;
   const tileM = CONFIG.map.groundTileMeters;
 
-  // Subdivided visual ground supports subtle displacementMap strictly below road height
-  const groundGeo = new THREE.PlaneGeometry(w, d, 48, 48);
+  // Subdivided visual ground supports visible displacementMap strictly below road height
+  const groundGeo = new THREE.PlaneGeometry(w, d, 96, 96);
   groundGeo.setAttribute('uv1', groundGeo.attributes.uv);
   const ground = new THREE.Mesh(groundGeo, mats.createGroundMaterial(w / tileM, d / tileM));
   ground.rotation.x = -Math.PI / 2;

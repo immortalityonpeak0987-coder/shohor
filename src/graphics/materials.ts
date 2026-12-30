@@ -27,7 +27,7 @@ export class MaterialLibrary {
   public readonly taxiHeadlight: THREE.MeshStandardMaterial;
   public readonly taxiTaillight: THREE.MeshStandardMaterial;
 
-  public readonly majorRoad: THREE.MeshStandardMaterial;
+  public readonly majorRoad: THREE.MeshPhysicalMaterial;
   public readonly minorRoad: THREE.MeshStandardMaterial;
   public readonly footway: THREE.MeshStandardMaterial;
   public readonly sidewalk: THREE.MeshStandardMaterial;
@@ -49,20 +49,22 @@ export class MaterialLibrary {
 
     this.taxiPaint = this.regMat(new THREE.MeshPhysicalMaterial({
       color: t.bodyColor,
-      roughness: 0.3,
-      metalness: 0.22,
+      roughness: 0.22,
+      metalness: 0.28,
       clearcoat: 1.0,
-      clearcoatRoughness: 0.14,
-      reflectivity: 0.9,
+      clearcoatRoughness: 0.08,
+      reflectivity: 1.0,
+      envMapIntensity: 1.6,
     }));
     this.taxiGlass = this.regMat(new THREE.MeshPhysicalMaterial({
       color: t.windowColor,
-      roughness: 0.06,
-      metalness: 0.1,
+      roughness: 0.05,
+      metalness: 0.12,
       clearcoat: 1.0,
-      clearcoatRoughness: 0.04,
-      ior: 1.5,
-      reflectivity: 0.95,
+      clearcoatRoughness: 0.03,
+      ior: 1.52,
+      reflectivity: 1.0,
+      envMapIntensity: 1.6,
     }));
     this.taxiTrim = this.regMat(new THREE.MeshStandardMaterial({ color: t.trimColor, roughness: 0.62, metalness: 0.25 }));
     this.taxiTire = this.regMat(new THREE.MeshStandardMaterial({ color: t.tireColor, roughness: 0.9, metalness: 0.02 }));
@@ -73,15 +75,19 @@ export class MaterialLibrary {
     const majorMap = this.regTex(createAsphaltTexture(m.majorRoadColor, 22));
     const majorPbr = createAsphaltPbrMaps(sz, aniso, 0.9);
     this.regTex(majorPbr.normalMap, majorPbr.roughnessMap, majorPbr.aoMap);
-    this.majorRoad = this.regMat(new THREE.MeshStandardMaterial({
+    this.majorRoad = this.regMat(new THREE.MeshPhysicalMaterial({
       map: majorMap,
       normalMap: majorPbr.normalMap,
       normalScale: new THREE.Vector2(0.55, 0.55),
       roughnessMap: majorPbr.roughnessMap,
       aoMap: majorPbr.aoMap,
       aoMapIntensity: 0.6,
+      clearcoat: 0.75,
+      clearcoatRoughness: 0.22,
+      clearcoatRoughnessMap: majorPbr.roughnessMap,
+      envMapIntensity: 1.25,
       roughness: 1.0,
-      metalness: 0.05,
+      metalness: 0.06,
       polygonOffset: true,
       polygonOffsetFactor: -2,
     }));
@@ -155,8 +161,8 @@ export class MaterialLibrary {
       aoMap: pbr.aoMap,
       aoMapIntensity: 0.45,
       displacementMap: pbr.displacementMap,
-      displacementScale: 0.04,
-      displacementBias: -0.05,
+      displacementScale: 0.16,
+      displacementBias: -0.2,
       roughness: 1.0,
       metalness: 0.0,
     }));
