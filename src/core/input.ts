@@ -15,6 +15,8 @@ export class InputManager {
   private lookDy = 0;
   private wheelDelta = 0;
   private jumpQueued = false;
+  private interactQueued = false;
+  private resetQueued = false;
   private pointerLocked = false;
 
   constructor(domElement: HTMLElement) {
@@ -36,9 +38,29 @@ export class InputManager {
     return this.keys.has('ShiftLeft') || this.keys.has('ShiftRight');
   }
 
+  public isKeyHeld(code: string): boolean {
+    return this.keys.has(code);
+  }
+
   public consumeJump(): boolean {
     if (this.jumpQueued) {
       this.jumpQueued = false;
+      return true;
+    }
+    return false;
+  }
+
+  public consumeInteract(): boolean {
+    if (this.interactQueued) {
+      this.interactQueued = false;
+      return true;
+    }
+    return false;
+  }
+
+  public consumeReset(): boolean {
+    if (this.resetQueued) {
+      this.resetQueued = false;
       return true;
     }
     return false;
@@ -97,6 +119,12 @@ export class InputManager {
     if (e.code === 'Space' && !e.repeat) {
       this.jumpQueued = true;
     }
+    if (e.code === 'KeyE' && !e.repeat) {
+      this.interactQueued = true;
+    }
+    if (e.code === 'KeyR' && !e.repeat) {
+      this.resetQueued = true;
+    }
     this.keys.add(e.code);
   };
 
@@ -107,6 +135,8 @@ export class InputManager {
   private readonly onBlur = (): void => {
     this.keys.clear();
     this.jumpQueued = false;
+    this.interactQueued = false;
+    this.resetQueued = false;
   };
 
   private readonly onMouseMove = (e: MouseEvent): void => {

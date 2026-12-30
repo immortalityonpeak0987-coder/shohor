@@ -25,35 +25,36 @@ export class PlayerController {
   private readonly prevPos: Vec3State;
   private readonly currPos: Vec3State;
   private readonly interpPos: Vec3State;
-
-  private velX = 0;
-  private velY = 0;
-  private velZ = 0;
-  private prevYaw = 0;
-  private currYaw = 0;
-  private grounded = false;
-  private speed = 0;
+  private boundX: number;
+  private boundZ: number;
+  private velX = 0; private velY = 0; private velZ = 0;
+  private prevYaw = 0; private currYaw = 0;
+  private grounded = false; private speed = 0;
 
   constructor(scene: THREE.Scene, physics: PhysicsWorld) {
     const p = CONFIG.player;
 
     this.mesh = new THREE.Group();
+    const visualR = p.radius - 0.008;
+    const visorR = p.radius - 0.002;
     this.bodyMat = new THREE.MeshStandardMaterial({ color: p.bodyColor, roughness: 0.55, metalness: 0.05 });
-    const bodyMesh = new THREE.Mesh(new THREE.CapsuleGeometry(p.radius, p.halfHeight * 2, 8, 16), this.bodyMat);
+    const bodyMesh = new THREE.Mesh(new THREE.CapsuleGeometry(visualR, p.halfHeight * 2, 8, 16), this.bodyMat);
     bodyMesh.castShadow = true;
     bodyMesh.receiveShadow = true;
     this.mesh.add(bodyMesh);
 
-    // Thin front visor strip facing -Z, kept strictly within collider radius (0.35 m)
+    // Curved visor strip facing -Z (theta=PI), strictly inside collider radius (0.348 < 0.35 m)
     this.markerMat = new THREE.MeshStandardMaterial({ color: p.markerColor, roughness: 0.4, metalness: 0.2 });
-    const marker = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.06, 0.06), this.markerMat);
-    marker.position.set(0, p.halfHeight + 0.19, -0.285);
-    marker.castShadow = true;
+    const visorGeo = new THREE.CylinderGeometry(visorR, visorR, 0.12, 16, 1, true, Math.PI - 0.72, 1.44);
+    const marker = new THREE.Mesh(visorGeo, this.markerMat);
+    marker.position.set(0, p.halfHeight * 0.62, 0);
     this.mesh.add(marker);
 
     this.prevPos = { x: p.spawn.x, y: p.spawn.y, z: p.spawn.z };
     this.currPos = { x: p.spawn.x, y: p.spawn.y, z: p.spawn.z };
     this.interpPos = { x: p.spawn.x, y: p.spawn.y, z: p.spawn.z };
+    this.boundX = CONFIG.world.halfSize - p.worldBoundMargin;
+    this.boundZ = CONFIG.world.halfSize - p.worldBoundMargin;
     this.mesh.position.set(p.spawn.x, p.spawn.y, p.spawn.z);
     scene.add(this.mesh);
 
@@ -82,33 +83,37 @@ export class PlayerController {
       this.bodyMat.needsUpdate = true;
       this.markerMat.needsUpdate = true;
     }
-    this.bodyMat.opacity = alpha;
-    this.markerMat.opacity = alpha;
+    this.bodyMat.opacity = alpha; this.markerMat.opacity = alpha;
+  }
+  public setActive(active: boolean): void {
+    this.mesh.visible = active; this.collider.setEnabled(active); this.body.setEnabled(active);
+  }
+  public setBounds(halfWidth: number, halfDepth: number): void {
+    const m = CONFIG.player.worldBoundMargin;
+    this.boundX = Math.max(10, halfWidth - m);
+    this.boundZ = Math.max(10, halfDepth - m);
+  }
+  public teleport(x: number, y: number, z: number): void {
+    this.prevPos.x = x; this.prevPos.y = y; this.prevPos.z = z;
+    this.currPos.x = x; this.currPos.y = y; this.currPos.z = z;
+    this.interpPos.x = x; this.interpPos.y = y; this.interpPos.z = z;
+    this.velX = 0; this.velY = 0; this.velZ = 0; this.speed = 0;
+    this.body.setTranslation({ x, y, z }, true);
+    this.body.setNextKinematicTranslation({ x, y, z });
+    this.mesh.position.set(x, y, z);
   }
 
   public fixedUpdate(dt: number, input: InputManager, cameraYaw: number): void {
     const p = CONFIG.player;
-    this.prevPos.x = this.currPos.x;
-    this.prevPos.y = this.currPos.y;
-    this.prevPos.z = this.currPos.z;
+    this.prevPos.x = this.currPos.x; this.prevPos.y = this.currPos.y; this.prevPos.z = this.currPos.z;
     this.prevYaw = this.currYaw;
-
     input.getMoveAxes(this.inputAxes);
     const maxSpeed = input.isRunning() ? p.runSpeed : p.walkSpeed;
-
     // Camera-relative basis matching Three.js Y-up right-handed coordinates
-    const sinY = Math.sin(cameraYaw);
-    const cosY = Math.cos(cameraYaw);
-    const forwardX = -sinY;
-    const forwardZ = -cosY;
-    const rightX = cosY;
-    const rightZ = -sinY;
-
-    const targetVx = (rightX * this.inputAxes.x + forwardX * this.inputAxes.z) * maxSpeed;
-    const targetVz = (rightZ * this.inputAxes.x + forwardZ * this.inputAxes.z) * maxSpeed;
-
-    const accel = this.grounded ? p.groundAccel : p.airAccel;
-    const blend = Math.min(1, accel * dt);
+    const sinY = Math.sin(cameraYaw); const cosY = Math.cos(cameraYaw);
+    const targetVx = (cosY * this.inputAxes.x - sinY * this.inputAxes.z) * maxSpeed;
+    const targetVz = (-sinY * this.inputAxes.x - cosY * this.inputAxes.z) * maxSpeed;
+    const blend = Math.min(1, (this.grounded ? p.groundAccel : p.airAccel) * dt);
     this.velX += (targetVx - this.velX) * blend;
     this.velZ += (targetVz - this.velZ) * blend;
 
@@ -141,29 +146,18 @@ export class PlayerController {
       this.velY = 0;
     }
 
-    const bound = CONFIG.world.halfSize - p.worldBoundMargin;
     let nx = this.currPos.x + moved.x;
     let ny = this.currPos.y + moved.y;
     let nz = this.currPos.z + moved.z;
-    if (nx < -bound) nx = -bound;
-    if (nx > bound) nx = bound;
-    if (nz < -bound) nz = -bound;
-    if (nz > bound) nz = bound;
-    if (ny < p.radius + p.halfHeight) {
-      ny = p.radius + p.halfHeight;
-      this.grounded = true;
-      if (this.velY < 0) this.velY = 0;
-    }
-
-    this.nextPos.x = nx;
-    this.nextPos.y = ny;
-    this.nextPos.z = nz;
+    if (nx < -this.boundX) nx = -this.boundX;
+    if (nx > this.boundX) nx = this.boundX;
+    if (nz < -this.boundZ) nz = -this.boundZ;
+    if (nz > this.boundZ) nz = this.boundZ;
+    if (ny < p.radius + p.halfHeight) { ny = p.radius + p.halfHeight; this.grounded = true; if (this.velY < 0) this.velY = 0; }
+    this.nextPos.x = nx; this.nextPos.y = ny; this.nextPos.z = nz;
     this.body.setNextKinematicTranslation(this.nextPos);
-
     this.speed = Math.hypot(moved.x, moved.z) / dt;
-    this.currPos.x = nx;
-    this.currPos.y = ny;
-    this.currPos.z = nz;
+    this.currPos.x = nx; this.currPos.y = ny; this.currPos.z = nz;
 
     if (this.inputAxes.x !== 0 || this.inputAxes.z !== 0) {
       const targetYaw = Math.atan2(-targetVx, -targetVz);

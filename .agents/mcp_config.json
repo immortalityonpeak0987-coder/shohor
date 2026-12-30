@@ -1,9 +1,8 @@
 {
   "mcpServers": {
-    "paprika": {
+    "chrome-devtools": {
       "command": "npx",
-      "args": ["-y", "paprika3d", "serve"],
-      "env": { "DO_NOT_TRACK": "1" }
+      "args": ["-y", "chrome-devtools-mcp@latest", "--no-usage-statistics"]
     }
   }
 }

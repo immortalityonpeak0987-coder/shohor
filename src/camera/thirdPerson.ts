@@ -34,13 +34,19 @@ export class ThirdPersonCamera {
     return this.yaw;
   }
 
+  public setChaseYaw(yaw: number): void {
+    this.yaw = yaw;
+  }
+
   public update(
     frameDt: number,
     input: InputManager,
     target: Readonly<Vec3State>,
     physics: PhysicsWorld,
-    playerCollider: RAPIER.Collider,
-    setPlayerOpacity: (alpha: number) => void,
+    excludeCollider: RAPIER.Collider,
+    setTargetOpacity: (alpha: number) => void,
+    isDriving = false,
+    chaseYaw = 0,
   ): void {
     const c = CONFIG.camera;
 
@@ -50,6 +56,11 @@ export class ThirdPersonCamera {
       this.pitch += this.lookDelta.dy * c.sensitivity;
       if (this.pitch < c.minPitch) this.pitch = c.minPitch;
       if (this.pitch > c.maxPitch) this.pitch = c.maxPitch;
+    } else if (isDriving) {
+      let diff = chaseYaw - this.yaw;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      this.yaw += diff * (1 - Math.exp(-CONFIG.taxi.chaseYawLerp * frameDt));
     }
 
     const wheel = input.consumeWheelDelta();
@@ -59,8 +70,11 @@ export class ThirdPersonCamera {
       if (this.targetDistance > c.maxDistance) this.targetDistance = c.maxDistance;
     }
 
+    const offsetY = isDriving ? CONFIG.taxi.chaseOffsetY : c.targetOffsetY;
+    const baseDist = isDriving ? Math.max(this.targetDistance, CONFIG.taxi.chaseDistance) : this.targetDistance;
+
     const lerp = Math.min(1, c.followLerp * frameDt);
-    const goalY = target.y + c.targetOffsetY;
+    const goalY = target.y + offsetY;
     this.pivotX += (target.x - this.pivotX) * lerp;
     this.pivotY += (goalY - this.pivotY) * lerp;
     this.pivotZ += (target.z - this.pivotZ) * lerp;
@@ -78,11 +92,11 @@ export class ThirdPersonCamera {
       dirY,
       dirZ,
       c.collisionRadius,
-      this.targetDistance,
-      playerCollider,
+      baseDist,
+      excludeCollider,
     );
 
-    const desiredDist = hitDist >= 0 ? Math.max(c.minCollisionDistance, hitDist) : this.targetDistance;
+    const desiredDist = hitDist >= 0 ? Math.max(c.minCollisionDistance, hitDist) : baseDist;
     const rate = desiredDist < this.currentDistance ? c.pullInSpeed : c.pullOutSpeed;
     const smooth = 1 - Math.exp(-rate * frameDt);
     this.currentDistance += (desiredDist - this.currentDistance) * smooth;
@@ -94,11 +108,13 @@ export class ThirdPersonCamera {
     const targetRaise = closeT * c.maxRaiseHeight;
     this.currentRaise += (targetRaise - this.currentRaise) * (1 - Math.exp(-c.raiseSpeed * frameDt));
 
-    const targetOpacity = this.currentDistance < c.fadeDistance ? c.minPlayerOpacity : 1;
-    const nextOpacity =
-      this.currentOpacity + (targetOpacity - this.currentOpacity) * (1 - Math.exp(-c.opacitySpeed * frameDt));
-    this.currentOpacity = nextOpacity < c.minPlayerOpacity ? c.minPlayerOpacity : nextOpacity;
-    setPlayerOpacity(this.currentOpacity);
+    if (!isDriving) {
+      const targetOpacity = this.currentDistance < c.fadeDistance ? c.minPlayerOpacity : 1;
+      const nextOpacity =
+        this.currentOpacity + (targetOpacity - this.currentOpacity) * (1 - Math.exp(-c.opacitySpeed * frameDt));
+      this.currentOpacity = nextOpacity < c.minPlayerOpacity ? c.minPlayerOpacity : nextOpacity;
+      setTargetOpacity(this.currentOpacity);
+    }
 
     const dist = this.currentDistance;
     this.camera.position.set(
