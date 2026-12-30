@@ -39,8 +39,8 @@ export class PostProcessingManager {
 
     this.gtaoPass = new GTAOPass(scene, camera, Math.floor(w * 0.5), Math.floor(h * 0.5));
     this.gtaoPass.output = GTAOPass.OUTPUT.Default;
-    this.gtaoPass.updateGtaoMaterial({ radius: 0.45, distanceExponent: 1.5, thickness: 1.2, scale: 1.0, samples: 8 });
-    this.gtaoPass.blendIntensity = 0.42;
+    this.gtaoPass.updateGtaoMaterial({ radius: 0.85, distanceExponent: 1.6, thickness: 1.8, scale: 1.15, samples: 16 });
+    this.gtaoPass.blendIntensity = 0.72;
     this.gtaoPass.enabled = settings.enableAoPass;
     this.composer.addPass(this.gtaoPass);
 

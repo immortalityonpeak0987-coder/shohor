@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { CONFIG } from '../config';
 import type { MaterialLibrary } from '../graphics/materials';
 import type { PhysicsWorld } from '../world/physics';
+import { buildBuildingContactAO } from './buildingAO';
 import { buildBuildings } from './buildings';
 import { buildStreetProps } from './props';
 import { buildFlatPolygons, buildRoads } from './roads';
@@ -39,6 +40,7 @@ export async function loadMapTile(
   buildFlatPolygons(scene, tile.water, CONFIG.map.waterColor, CONFIG.map.waterY);
   buildRoads(scene, tile.roads, mats);
   buildBuildings(scene, physics, tile.buildings, mats);
+  buildBuildingContactAO(scene, tile.buildings);
   buildStreetProps(scene, tile);
 
   return tile;

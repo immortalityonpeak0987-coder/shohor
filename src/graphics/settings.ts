@@ -79,7 +79,7 @@ const PRESET_TABLE: Record<GraphicsPreset, GraphicsSettings> = {
     anisotropy: 4,
     envMapSize: 256,
     textureSize: 512,
-    enableAoPass: false,
+    enableAoPass: true,
     enableReflections: true,
     reflectionSize: 512,
     particleCount: 900,
