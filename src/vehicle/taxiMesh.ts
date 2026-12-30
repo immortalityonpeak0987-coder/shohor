@@ -65,17 +65,17 @@ export function createTaxiMesh(mats: MaterialLibrary): TaxiVisual {
   const boot = new THREE.Mesh(new THREE.BoxGeometry(1.26, 0.1, 0.72), paintMat);
   boot.position.set(0, 0.44, -1.52); boot.rotation.x = -0.08; boot.castShadow = true; root.add(boot);
 
-  // Arched roof cap & thin A/B/C pillars framing real transparent glass
+  // Arched roof cap smoothly tapering onto A/C pillars (no sharp rear step)
   const roofShape = new THREE.Shape();
-  roofShape.moveTo(-1.12, 0.96);
-  roofShape.quadraticCurveTo(0, 1.09, 0.86, 0.97);
-  roofShape.lineTo(0.84, 0.9);
-  roofShape.lineTo(-1.12, 0.9);
+  roofShape.moveTo(-1.14, 0.89);
+  roofShape.quadraticCurveTo(-0.98, 1.03, -0.58, 1.05);
+  roofShape.lineTo(0.45, 1.05);
+  roofShape.quadraticCurveTo(0.76, 1.03, 0.86, 0.89);
   roofShape.closePath();
   const roofGeo = new THREE.ExtrudeGeometry(roofShape, {
-    depth: 1.3, bevelEnabled: true, bevelThickness: 0.08, bevelSize: 0.05, bevelSegments: 1,
+    depth: 1.32, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.04, bevelSegments: 2,
   });
-  roofGeo.translate(0, 0, -0.65); roofGeo.rotateY(-Math.PI / 2);
+  roofGeo.translate(0, 0, -0.66); roofGeo.rotateY(-Math.PI / 2);
   const roof = new THREE.Mesh(roofGeo, paintMat);
   roof.castShadow = true; roof.receiveShadow = true; root.add(roof);
 

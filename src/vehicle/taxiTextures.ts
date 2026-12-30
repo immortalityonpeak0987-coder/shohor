@@ -26,14 +26,14 @@ function makeCanvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingCo
 export function createTaxiTextures(baseColorHex: number): TaxiTextureSet {
   // Weathered Kolkata yellow paint with subtle lower-body road dust & micro-imperfections
   const [pc, pctx] = makeCanvas(256, 256);
-  const col = new THREE.Color(baseColorHex);
-  const r0 = Math.round(col.r * 255);
-  const g0 = Math.round(col.g * 255);
-  const b0 = Math.round(col.b * 255);
+  // Direct sRGB byte extraction (avoids THREE.Color linear->sRGB double-gamma that turned yellow peach!)
+  const r0 = (baseColorHex >> 16) & 255;
+  const g0 = (baseColorHex >> 8) & 255;
+  const b0 = baseColorHex & 255;
   const pGrad = pctx.createLinearGradient(0, 0, 0, 256);
   pGrad.addColorStop(0.0, `rgb(${Math.min(255, r0 + 10)},${Math.min(255, g0 + 8)},${b0})`);
   pGrad.addColorStop(0.75, `rgb(${r0},${g0},${b0})`);
-  pGrad.addColorStop(1.0, `rgb(${Math.round(r0 * 0.82)},${Math.round(g0 * 0.78)},${Math.round(b0 * 0.7 + 25)})`);
+  pGrad.addColorStop(1.0, `rgb(${Math.round(r0 * 0.84)},${Math.round(g0 * 0.8)},${Math.round(b0 * 0.7 + 16)})`);
   pctx.fillStyle = pGrad;
   pctx.fillRect(0, 0, 256, 256);
   for (let i = 0; i < 1400; i += 1) {
