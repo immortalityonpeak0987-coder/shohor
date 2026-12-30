@@ -60,6 +60,8 @@ export class Taxi {
   }
 
   public getInterpolatedPosition(): Readonly<Vec3State> { return this.interpPos; }
+  public getSteerAngle(): number { return this.steerAngle; }
+  public getDriverSeat(): THREE.Group { return this.visual.driverSeat; }
   public getSpeedKmh(): number {
     const kmh = Math.abs(this.speedMs) * MS_TO_KMH;
     return kmh < 0.8 ? 0 : kmh;
@@ -70,15 +72,10 @@ export class Taxi {
   }
 
   public canEnter(playerPos: Readonly<Vec3State>): boolean {
-    const dx = playerPos.x - this.currPos.x;
-    const dy = playerPos.y - this.currPos.y;
-    const dz = playerPos.z - this.currPos.z;
+    const dx = playerPos.x - this.currPos.x; const dy = playerPos.y - this.currPos.y; const dz = playerPos.z - this.currPos.z;
     return dx * dx + dy * dy + dz * dz <= CONFIG.taxi.enterDistance * CONFIG.taxi.enterDistance;
   }
-
-  public canExit(): boolean {
-    return this.getSpeedKmh() < CONFIG.taxi.exitMaxSpeedKmh;
-  }
+  public canExit(): boolean { return this.getSpeedKmh() < CONFIG.taxi.exitMaxSpeedKmh; }
 
   public computeExitPosition(out: Vec3State, physics: PhysicsWorld): void {
     const t = CONFIG.taxi;
@@ -182,6 +179,7 @@ export class Taxi {
       wv.pivot.rotation.y = this.vehicle.wheelSteering(i) ?? 0;
       wv.spin.rotation.x = this.vehicle.wheelRotation(i) ?? 0;
     }
+    this.visual.steeringWheel.rotation.z = -this.steerAngle * 2.4;
   }
 
   private tryReset(): void {

@@ -8,6 +8,8 @@ import { GraphicsPipeline } from './graphics/pipeline';
 import type { EnvironmentPreset, GraphicsPreset } from './graphics/settings';
 import { loadMapTile } from './map/loadTile';
 import { PlayerController, type Vec3State } from './player/controller';
+import { HumanAnimator } from './player/humanAnimator';
+import { createHumanModel } from './player/humanModel';
 import { Hud } from './ui/hud';
 import { LoadingScreen } from './ui/loading';
 import { Taxi } from './vehicle/taxi';
@@ -74,6 +76,10 @@ async function bootstrap(): Promise<void> {
 
   // Spawn player on the road slightly behind the taxi (within enter range)
   const player = new PlayerController(view.scene, physics);
+  const seatedDriver = createHumanModel();
+  const driverAnim = new HumanAnimator(seatedDriver);
+  seatedDriver.root.visible = false;
+  taxi.getDriverSeat().add(seatedDriver.root);
   player.setBounds(
     tile.bounds.width * 0.5 + CONFIG.map.groundMargin,
     tile.bounds.depth * 0.5 + CONFIG.map.groundMargin,
@@ -103,10 +109,12 @@ async function bootstrap(): Promise<void> {
       mode = 'drive';
       player.setActive(false);
       player.setOpacity(1);
+      seatedDriver.root.visible = true;
       camera.setChaseYaw(taxi.getForwardYaw());
     } else if (mode === 'drive' && taxi.canExit()) {
       taxi.computeExitPosition(exitPos, physics);
       mode = 'walk';
+      seatedDriver.root.visible = false;
       input.consumeJump();
       player.teleport(exitPos.x, exitPos.y, exitPos.z);
       player.setActive(true);
@@ -123,7 +131,8 @@ async function bootstrap(): Promise<void> {
     onRender: (alpha, frameDt, fps) => {
       taxi.syncRender(alpha);
       const isDriving = mode === 'drive';
-      if (!isDriving) player.syncRender(alpha);
+      if (!isDriving) player.syncRender(alpha, frameDt);
+      else driverAnim.applySeatedDrive(taxi.getSteerAngle());
 
       const targetPos = isDriving ? taxi.getInterpolatedPosition() : player.getInterpolatedPosition();
       const excludeCol = isDriving ? taxi.chassisCollider : player.collider;

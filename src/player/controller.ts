@@ -2,7 +2,10 @@ import RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
 import { CONFIG } from '../config';
 import type { InputManager, MoveAxes } from '../core/input';
+import { ContactShadow } from '../graphics/contactShadow';
 import type { PhysicsWorld } from '../world/physics';
+import { HumanAnimator } from './humanAnimator';
+import { createHumanModel, type HumanRig } from './humanModel';
 
 export interface Vec3State {
   x: number;
@@ -14,8 +17,9 @@ export class PlayerController {
   public readonly mesh: THREE.Group;
   public readonly collider: RAPIER.Collider;
 
-  private readonly bodyMat: THREE.MeshStandardMaterial;
-  private readonly markerMat: THREE.MeshStandardMaterial;
+  private readonly human: HumanRig;
+  private readonly animator: HumanAnimator;
+  private readonly shadow: ContactShadow;
   private readonly body: RAPIER.RigidBody;
   private readonly controller: RAPIER.KinematicCharacterController;
   private readonly inputAxes: MoveAxes = { x: 0, z: 0 };
@@ -29,26 +33,17 @@ export class PlayerController {
   private boundZ: number;
   private velX = 0; private velY = 0; private velZ = 0;
   private prevYaw = 0; private currYaw = 0;
+  private turnRate = 0;
   private grounded = false; private speed = 0;
 
   constructor(scene: THREE.Scene, physics: PhysicsWorld) {
     const p = CONFIG.player;
 
     this.mesh = new THREE.Group();
-    const visualR = p.radius - 0.008;
-    const visorR = p.radius - 0.002;
-    this.bodyMat = new THREE.MeshStandardMaterial({ color: p.bodyColor, roughness: 0.55, metalness: 0.05 });
-    const bodyMesh = new THREE.Mesh(new THREE.CapsuleGeometry(visualR, p.halfHeight * 2, 8, 16), this.bodyMat);
-    bodyMesh.castShadow = true;
-    bodyMesh.receiveShadow = true;
-    this.mesh.add(bodyMesh);
-
-    // Curved visor strip facing -Z (theta=PI), strictly inside collider radius (0.348 < 0.35 m)
-    this.markerMat = new THREE.MeshStandardMaterial({ color: p.markerColor, roughness: 0.4, metalness: 0.2 });
-    const visorGeo = new THREE.CylinderGeometry(visorR, visorR, 0.12, 16, 1, true, Math.PI - 0.72, 1.44);
-    const marker = new THREE.Mesh(visorGeo, this.markerMat);
-    marker.position.set(0, p.halfHeight * 0.62, 0);
-    this.mesh.add(marker);
+    this.human = createHumanModel();
+    this.animator = new HumanAnimator(this.human);
+    this.mesh.add(this.human.root);
+    this.shadow = new ContactShadow(scene, 0.95, 0.95);
 
     this.prevPos = { x: p.spawn.x, y: p.spawn.y, z: p.spawn.z };
     this.currPos = { x: p.spawn.x, y: p.spawn.y, z: p.spawn.z };
@@ -77,16 +72,21 @@ export class PlayerController {
   public isGrounded(): boolean { return this.grounded; }
   public setOpacity(alpha: number): void {
     const isTransparent = alpha < 0.999;
-    if (this.bodyMat.transparent !== isTransparent) {
-      this.bodyMat.transparent = isTransparent;
-      this.markerMat.transparent = isTransparent;
-      this.bodyMat.needsUpdate = true;
-      this.markerMat.needsUpdate = true;
+    const list = this.human.materials.list;
+    for (let i = 0; i < list.length; i += 1) {
+      const m = list[i];
+      if (m.transparent !== isTransparent) {
+        m.transparent = isTransparent;
+        m.needsUpdate = true;
+      }
+      m.opacity = alpha;
     }
-    this.bodyMat.opacity = alpha; this.markerMat.opacity = alpha;
   }
   public setActive(active: boolean): void {
-    this.mesh.visible = active; this.collider.setEnabled(active); this.body.setEnabled(active);
+    this.mesh.visible = active;
+    this.shadow.mesh.visible = active;
+    this.collider.setEnabled(active);
+    this.body.setEnabled(active);
   }
   public setBounds(halfWidth: number, halfDepth: number): void {
     const m = CONFIG.player.worldBoundMargin;
@@ -97,10 +97,11 @@ export class PlayerController {
     this.prevPos.x = x; this.prevPos.y = y; this.prevPos.z = z;
     this.currPos.x = x; this.currPos.y = y; this.currPos.z = z;
     this.interpPos.x = x; this.interpPos.y = y; this.interpPos.z = z;
-    this.velX = 0; this.velY = 0; this.velZ = 0; this.speed = 0;
+    this.velX = 0; this.velY = 0; this.velZ = 0; this.speed = 0; this.turnRate = 0;
     this.body.setTranslation({ x, y, z }, true);
     this.body.setNextKinematicTranslation({ x, y, z });
     this.mesh.position.set(x, y, z);
+    this.shadow.sync(x, y - 0.38, z, this.currYaw);
   }
 
   public fixedUpdate(dt: number, input: InputManager, cameraYaw: number): void {
@@ -109,7 +110,6 @@ export class PlayerController {
     this.prevYaw = this.currYaw;
     input.getMoveAxes(this.inputAxes);
     const maxSpeed = input.isRunning() ? p.runSpeed : p.walkSpeed;
-    // Camera-relative basis matching Three.js Y-up right-handed coordinates
     const sinY = Math.sin(cameraYaw); const cosY = Math.cos(cameraYaw);
     const targetVx = (cosY * this.inputAxes.x - sinY * this.inputAxes.z) * maxSpeed;
     const targetVz = (-sinY * this.inputAxes.x - cosY * this.inputAxes.z) * maxSpeed;
@@ -119,19 +119,13 @@ export class PlayerController {
 
     const jumpPressed = input.consumeJump();
     if (jumpPressed && this.grounded) {
-      this.velY = p.jumpSpeed;
-      this.grounded = false;
-      this.controller.disableSnapToGround();
+      this.velY = p.jumpSpeed; this.grounded = false; this.controller.disableSnapToGround();
     } else if (this.grounded && this.velY <= 0) {
-      this.velY = p.groundedStickVel;
-      this.controller.enableSnapToGround(p.snapToGround);
+      this.velY = p.groundedStickVel; this.controller.enableSnapToGround(p.snapToGround);
     } else {
       this.velY += CONFIG.physics.gravity * dt;
-      if (this.velY > 0) {
-        this.controller.disableSnapToGround();
-      } else {
-        this.controller.enableSnapToGround(p.snapToGround);
-      }
+      if (this.velY > 0) this.controller.disableSnapToGround();
+      else this.controller.enableSnapToGround(p.snapToGround);
     }
 
     this.desiredMove.x = this.velX * dt;
@@ -141,10 +135,7 @@ export class PlayerController {
     this.controller.computeColliderMovement(this.collider, this.desiredMove);
     const moved = this.controller.computedMovement();
     this.grounded = this.controller.computedGrounded();
-
-    if (this.grounded && this.velY < 0) {
-      this.velY = 0;
-    }
+    if (this.grounded && this.velY < 0) this.velY = 0;
 
     let nx = this.currPos.x + moved.x;
     let ny = this.currPos.y + moved.y;
@@ -162,19 +153,24 @@ export class PlayerController {
     if (this.inputAxes.x !== 0 || this.inputAxes.z !== 0) {
       const targetYaw = Math.atan2(-targetVx, -targetVz);
       const diff = normalizeAngle(targetYaw - this.currYaw);
-      this.currYaw += diff * Math.min(1, p.turnSpeed * dt);
+      const step = diff * Math.min(1, p.turnSpeed * dt);
+      this.currYaw += step;
+      this.turnRate = step / dt;
+    } else {
+      this.turnRate = 0;
     }
   }
 
-  public syncRender(alpha: number): void {
+  public syncRender(alpha: number, frameDt = 1 / 60): void {
     const ix = this.prevPos.x + (this.currPos.x - this.prevPos.x) * alpha;
     const iy = this.prevPos.y + (this.currPos.y - this.prevPos.y) * alpha;
     const iz = this.prevPos.z + (this.currPos.z - this.prevPos.z) * alpha;
-    this.interpPos.x = ix;
-    this.interpPos.y = iy;
-    this.interpPos.z = iz;
+    this.interpPos.x = ix; this.interpPos.y = iy; this.interpPos.z = iz;
+    const yaw = this.prevYaw + normalizeAngle(this.currYaw - this.prevYaw) * alpha;
     this.mesh.position.set(ix, iy, iz);
-    this.mesh.rotation.y = this.prevYaw + normalizeAngle(this.currYaw - this.prevYaw) * alpha;
+    this.mesh.rotation.y = yaw;
+    this.animator.update(frameDt, this.speed, this.grounded, this.turnRate);
+    this.shadow.sync(ix, iy - 0.38, iz, yaw);
   }
 }
 
