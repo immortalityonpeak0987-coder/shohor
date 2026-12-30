@@ -28,11 +28,10 @@ export class PlanarReflections {
     const rx = fz;
     const rz = -fx;
 
-    // 3 curated wet-road puddle patches along Park Street ahead of spawn
+    // 2 curated wet-road puddle patches along Park Street ahead of spawn (leaner draw calls)
     const defs = [
-      { fwd: 9, side: -1.8, sx: 2.3, sz: 4.2, rot: 0.15 },
-      { fwd: 27, side: 1.6, sx: 2.6, sz: 4.8, rot: -0.22 },
-      { fwd: 49, side: -1.2, sx: 2.4, sz: 4.4, rot: 0.1 },
+      { fwd: 10, side: -1.6, sx: 2.3, sz: 4.2, rot: 0.15 },
+      { fwd: 34, side: 1.5, sx: 2.5, sz: 4.5, rot: -0.18 },
     ];
 
     for (const d of defs) {

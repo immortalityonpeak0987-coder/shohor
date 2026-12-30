@@ -86,9 +86,10 @@ export class HumanAnimator {
 
   public applySeatedDrive(steerAngle: number): void {
     const r = this.rig;
-    // Taxi faces +Z while human faces -Z, so mount driver rotated Math.PI around Y
+    // Taxi faces +Z while human faces -Z, seated low enough that head clears roof cleanly
     r.root.rotation.y = Math.PI;
-    r.hips.position.y = 0.0;
+    r.root.scale.setScalar(0.86);
+    r.hips.position.y = -0.09;
     r.hips.rotation.set(0, 0, 0);
     r.spine.rotation.set(0.14, 0, 0);
     r.head.rotation.set(-0.08, -steerAngle * 0.22, 0);

@@ -19,10 +19,10 @@ export interface HumanRig {
   readonly materials: HumanMaterials;
 }
 
-function addMesh(parent: THREE.Object3D, geo: THREE.BufferGeometry, mat: THREE.Material, x = 0, y = 0, z = 0): THREE.Mesh {
+function addMesh(parent: THREE.Object3D, geo: THREE.BufferGeometry, mat: THREE.Material, x = 0, y = 0, z = 0, castShadow = true): THREE.Mesh {
   const m = new THREE.Mesh(geo, mat);
   m.position.set(x, y, z);
-  m.castShadow = true;
+  m.castShadow = castShadow;
   m.receiveShadow = true;
   parent.add(m);
   return m;
@@ -44,14 +44,14 @@ function buildArm(side: number, mats: HumanMaterials): LimbRig {
 
   const end = new THREE.Group();
   end.position.set(0, -0.26, 0);
-  // Palm + thumb + 4 individually modeled fingers
-  addMesh(end, new THREE.BoxGeometry(0.066, 0.082, 0.028), mats.skin, 0, -0.042, 0);
-  const thumb = addMesh(end, new THREE.CapsuleGeometry(0.009, 0.032, 4, 6), mats.skin, -side * 0.038, -0.032, -0.015);
+  // Palm + thumb + 4 individually modeled fingers (skip shadow pass on tiny fingers)
+  addMesh(end, new THREE.BoxGeometry(0.066, 0.082, 0.028), mats.skin, 0, -0.042, 0, false);
+  const thumb = addMesh(end, new THREE.CapsuleGeometry(0.009, 0.032, 4, 6), mats.skin, -side * 0.038, -0.032, -0.015, false);
   thumb.rotation.z = side * 0.5;
   for (let f = 0; f < 4; f += 1) {
     const fx = -0.024 + f * 0.016;
     const len = f === 1 || f === 2 ? 0.046 : 0.038;
-    addMesh(end, new THREE.CapsuleGeometry(0.0075, len, 4, 6), mats.skin, fx, -0.096 - len * 0.15, -0.006);
+    addMesh(end, new THREE.CapsuleGeometry(0.0075, len, 4, 6), mats.skin, fx, -0.096 - len * 0.15, -0.006, false);
   }
   lower.add(end);
   return { upper, lower, end };
@@ -89,7 +89,7 @@ export function createHumanModel(): HumanRig {
   hips.position.set(0, -0.02, 0);
   root.add(hips);
   addMesh(hips, new THREE.BoxGeometry(0.295, 0.12, 0.195), mats.trousers, 0, 0.02, 0);
-  addMesh(hips, new THREE.BoxGeometry(0.305, 0.038, 0.205), mats.belt, 0, 0.075, 0);
+  addMesh(hips, new THREE.BoxGeometry(0.292, 0.034, 0.194), mats.belt, 0, 0.075, 0, false);
 
   // Torso / collared shirt
   const spine = new THREE.Group();
@@ -112,18 +112,18 @@ export function createHumanModel(): HumanRig {
 
   // Ears
   for (const sx of [-1, 1]) {
-    addMesh(head, new THREE.SphereGeometry(0.022, 6, 6), mats.skin, sx * 0.098, 0.155, 0.005).scale.set(0.55, 1.2, 0.8);
+    addMesh(head, new THREE.SphereGeometry(0.022, 6, 6), mats.skin, sx * 0.098, 0.155, 0.005, false).scale.set(0.55, 1.2, 0.8);
   }
   // Nose bridge & tip (-Z forward)
-  const nose = addMesh(head, new THREE.ConeGeometry(0.016, 0.048, 6), mats.skin, 0, 0.145, -0.108);
+  const nose = addMesh(head, new THREE.ConeGeometry(0.016, 0.048, 6), mats.skin, 0, 0.145, -0.108, false);
   nose.rotation.x = -0.35;
   // Lips
-  addMesh(head, new THREE.BoxGeometry(0.046, 0.014, 0.016), mats.lip, 0, 0.104, -0.101);
+  addMesh(head, new THREE.BoxGeometry(0.046, 0.014, 0.016), mats.lip, 0, 0.104, -0.101, false);
   // Eyes & eyebrows
   for (const sx of [-0.034, 0.034]) {
-    addMesh(head, new THREE.SphereGeometry(0.014, 8, 6), mats.sclera, sx, 0.172, -0.095);
-    addMesh(head, new THREE.SphereGeometry(0.008, 6, 6), mats.iris, sx, 0.172, -0.105);
-    addMesh(head, new THREE.BoxGeometry(0.032, 0.008, 0.012), mats.hair, sx, 0.194, -0.098);
+    addMesh(head, new THREE.SphereGeometry(0.014, 8, 6), mats.sclera, sx, 0.172, -0.095, false);
+    addMesh(head, new THREE.SphereGeometry(0.008, 6, 6), mats.iris, sx, 0.172, -0.105, false);
+    addMesh(head, new THREE.BoxGeometry(0.032, 0.008, 0.012), mats.hair, sx, 0.194, -0.098, false);
   }
   // Layered dark hair cap + side/nape volume
   const hairTop = addMesh(head, new THREE.SphereGeometry(0.114, 14, 10), mats.hair, 0, 0.185, 0.01);

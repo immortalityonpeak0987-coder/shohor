@@ -24,8 +24,8 @@ export function createTaxiMesh(mats: MaterialLibrary): TaxiVisual {
 
   const paintMat = new THREE.MeshPhysicalMaterial({
     map: tex.paintMap, roughnessMap: tex.paintRough, roughness: 1.0,
-    metalness: 0.26, clearcoat: 1.0, clearcoatRoughness: 0.08,
-    reflectivity: 1.0, envMapIntensity: 1.65,
+    metalness: 0.1, clearcoat: 1.0, clearcoatRoughness: 0.1,
+    reflectivity: 0.9, envMapIntensity: 0.9,
   });
   const glassMat = new THREE.MeshPhysicalMaterial({
     color: 0x16222c, roughness: 0.05, metalness: 0.08,
@@ -51,7 +51,7 @@ export function createTaxiMesh(mats: MaterialLibrary): TaxiVisual {
   lowerShape.quadraticCurveTo(-1.55, 0.47, -1.94, 0.37);
   lowerShape.quadraticCurveTo(-2.03, 0.18, -1.98, -0.02);
   const bodyGeo = new THREE.ExtrudeGeometry(lowerShape, {
-    depth: 1.52, bevelEnabled: true, bevelThickness: 0.09, bevelSize: 0.06, bevelSegments: 3,
+    depth: 1.52, bevelEnabled: true, bevelThickness: 0.09, bevelSize: 0.06, bevelSegments: 1,
   });
   bodyGeo.translate(0, 0, -0.76);
   bodyGeo.rotateY(-Math.PI / 2); // Shape +X maps to world +Z forward
@@ -73,7 +73,7 @@ export function createTaxiMesh(mats: MaterialLibrary): TaxiVisual {
   roofShape.lineTo(-1.12, 0.9);
   roofShape.closePath();
   const roofGeo = new THREE.ExtrudeGeometry(roofShape, {
-    depth: 1.3, bevelEnabled: true, bevelThickness: 0.08, bevelSize: 0.05, bevelSegments: 3,
+    depth: 1.3, bevelEnabled: true, bevelThickness: 0.08, bevelSize: 0.05, bevelSegments: 1,
   });
   roofGeo.translate(0, 0, -0.65); roofGeo.rotateY(-Math.PI / 2);
   const roof = new THREE.Mesh(roofGeo, paintMat);
@@ -162,12 +162,12 @@ export function createTaxiMesh(mats: MaterialLibrary): TaxiVisual {
   const interior = createTaxiInterior(tex.dashGauges);
   root.add(interior.group);
   const driverSeat = new THREE.Group();
-  driverSeat.position.set(-0.34, 0.26, 0.02);
+  driverSeat.position.set(-0.34, 0.22, 0.0);
   root.add(driverSeat);
 
   // 4 treaded wheels with spoked rims & chrome hubcaps
   const tireMat = new THREE.MeshStandardMaterial({ color: t.tireColor, roughness: 0.9, metalness: 0.03, normalMap: tex.tireNormal, normalScale: new THREE.Vector2(0.8, 0.8) });
-  const tireGeo = new THREE.CylinderGeometry(t.wheelRadius, t.wheelRadius, t.wheelWidth, 22);
+  const tireGeo = new THREE.CylinderGeometry(t.wheelRadius, t.wheelRadius, t.wheelWidth, 16);
   tireGeo.rotateZ(Math.PI / 2);
   const rimGeo = new THREE.CylinderGeometry(t.wheelRadius * 0.62, t.wheelRadius * 0.62, t.wheelWidth + 0.01, 16);
   rimGeo.rotateZ(Math.PI / 2);
