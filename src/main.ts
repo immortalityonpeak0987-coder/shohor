@@ -3,9 +3,10 @@ import { CONFIG } from './config';
 import { InputManager } from './core/input';
 import { GameLoop } from './core/loop';
 import { createRenderer } from './core/renderer';
+import { EnvironmentManager } from './graphics/environment';
 import { GraphicsEngine } from './graphics/manager';
 import { MaterialLibrary } from './graphics/materials';
-import type { GraphicsPreset } from './graphics/settings';
+import type { EnvironmentPreset, GraphicsPreset } from './graphics/settings';
 import { loadMapTile } from './map/loadTile';
 import { PlayerController, type Vec3State } from './player/controller';
 import { Hud } from './ui/hud';
@@ -38,6 +39,7 @@ declare global {
     __game?: {
       observe: () => GameObservation;
       setGraphicsPreset: (preset: GraphicsPreset) => void;
+      setEnvironmentPreset: (preset: EnvironmentPreset) => void;
     };
   }
 }
@@ -48,10 +50,21 @@ async function bootstrap(): Promise<void> {
   const view = createRenderer();
   const gfx = new GraphicsEngine(view.renderer, 'ultra');
   view.applySettings(gfx.getSettings());
-  gfx.onPresetChange((s) => view.applySettings(s));
   const mats = new MaterialLibrary(gfx.getSettings());
   const input = new InputManager(view.renderer.domElement);
   const lighting = addLighting(view.scene);
+  const env = new EnvironmentManager(view.renderer, view.scene);
+  const applyEnv = (preset: EnvironmentPreset): void => {
+    gfx.setEnvironmentPreset(preset);
+    const params = env.applyPreset(preset);
+    lighting.applyEnvironment(params, env.getSunDirection());
+  };
+  applyEnv('daylight');
+  lighting.applyGraphicsSettings(gfx.getSettings());
+  gfx.onPresetChange((s) => {
+    view.applySettings(s);
+    lighting.applyGraphicsSettings(s);
+  });
 
   const tile = await loadMapTile(CONFIG.map.tileUrl, view.scene, physics, mats);
   const s = tile.spawn;
@@ -166,6 +179,9 @@ async function bootstrap(): Promise<void> {
     },
     setGraphicsPreset: (preset) => {
       gfx.setPreset(preset);
+    },
+    setEnvironmentPreset: (preset) => {
+      applyEnv(preset);
     },
   };
 
