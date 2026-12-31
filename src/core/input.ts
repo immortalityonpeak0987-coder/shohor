@@ -19,6 +19,7 @@ export class InputManager {
   private resetQueued = false;
   private cycleEnvQueued = false;
   private cycleParticlesQueued = false;
+  private slowMoQueued = false;
   private pointerLocked = false;
 
   constructor(domElement: HTMLElement) {
@@ -75,6 +76,11 @@ export class InputManager {
 
   public consumeCycleParticles(): boolean {
     if (this.cycleParticlesQueued) { this.cycleParticlesQueued = false; return true; }
+    return false;
+  }
+
+  public consumeSlowMo(): boolean {
+    if (this.slowMoQueued) { this.slowMoQueued = false; return true; }
     return false;
   }
 
@@ -139,6 +145,7 @@ export class InputManager {
     }
     if (e.code === 'KeyC' && !e.repeat) this.cycleEnvQueued = true;
     if (e.code === 'KeyP' && !e.repeat) this.cycleParticlesQueued = true;
+    if (e.code === 'KeyT' && !e.repeat) this.slowMoQueued = true;
     this.keys.add(e.code);
   };
 
@@ -153,6 +160,7 @@ export class InputManager {
     this.resetQueued = false;
     this.cycleEnvQueued = false;
     this.cycleParticlesQueued = false;
+    this.slowMoQueued = false;
   };
 
   private readonly onMouseMove = (e: MouseEvent): void => {

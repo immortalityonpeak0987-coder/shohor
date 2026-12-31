@@ -2,7 +2,7 @@ import { CONFIG } from '../config';
 
 export interface LoopCallbacks {
   readonly onFixedUpdate: (fixedDt: number) => void;
-  readonly onRender: (alpha: number, frameDt: number, fps: number) => void;
+  readonly onRender: (alpha: number, frameDt: number, fps: number, scaledDt: number) => void;
 }
 
 export class GameLoop {
@@ -14,6 +14,8 @@ export class GameLoop {
   private fpsAccumTime = 0;
   private fpsFrames = 0;
   private currentFps = 60;
+  private timeScale = 1;
+  private targetTimeScale = 1;
 
   constructor(callbacks: LoopCallbacks) {
     this.callbacks = callbacks;
@@ -21,6 +23,14 @@ export class GameLoop {
 
   public getFps(): number {
     return this.currentFps;
+  }
+
+  public getTimeScale(): number {
+    return this.timeScale;
+  }
+
+  public setTimeScale(target: number): void {
+    this.targetTimeScale = Math.min(1.5, Math.max(0.1, target));
   }
 
   public start(): void {
@@ -56,8 +66,11 @@ export class GameLoop {
       this.fpsFrames = 0;
     }
 
+    // Smoothly ramp simulation time scale (keeps real-time FPS & camera orbit responsive)
+    this.timeScale += (this.targetTimeScale - this.timeScale) * (1 - Math.exp(-9 * frameDt));
+    const scaledDt = frameDt * this.timeScale;
     const fixedDt = CONFIG.physics.fixedDt;
-    this.accumulator += frameDt;
+    this.accumulator += scaledDt;
 
     let steps = 0;
     while (this.accumulator >= fixedDt && steps < CONFIG.physics.maxSubSteps) {
@@ -71,6 +84,6 @@ export class GameLoop {
     }
 
     const alpha = this.accumulator / fixedDt;
-    this.callbacks.onRender(alpha, frameDt, this.currentFps);
+    this.callbacks.onRender(alpha, frameDt, this.currentFps, scaledDt);
   };
 }

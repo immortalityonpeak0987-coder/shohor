@@ -46,6 +46,7 @@ declare global {
       setEnvironmentPreset: (preset: EnvironmentPreset) => void;
       setParticleMode: (mode: ParticleMode) => void;
       setCinematicDof: (enabled: boolean, focus?: number, aperture?: number, maxblur?: number) => void;
+      setSlowMotion: (enabled: boolean) => void;
     };
   }
 }
@@ -85,17 +86,11 @@ async function bootstrap(): Promise<void> {
 
   const ENV_ORDER: readonly EnvironmentPreset[] = ['daylight', 'afternoon', 'golden_hour', 'overcast', 'evening', 'night'];
   const PARTICLE_ORDER: readonly ParticleMode[] = ['ambient', 'debris', 'rain', 'off'];
-  let envIdx = 2; let partIdx = 0;
-
+  let envIdx = 2; let partIdx = 0; let slowMo = false;
   const handleInteract = (): void => {
-    if (input.consumeCycleEnv()) {
-      envIdx = (envIdx + 1) % ENV_ORDER.length;
-      pipeline.setEnvironmentPreset(ENV_ORDER[envIdx]);
-    }
-    if (input.consumeCycleParticles()) {
-      partIdx = (partIdx + 1) % PARTICLE_ORDER.length;
-      pipeline.setParticleMode(PARTICLE_ORDER[partIdx]);
-    }
+    if (input.consumeCycleEnv()) { envIdx = (envIdx + 1) % ENV_ORDER.length; pipeline.setEnvironmentPreset(ENV_ORDER[envIdx]); }
+    if (input.consumeCycleParticles()) { partIdx = (partIdx + 1) % PARTICLE_ORDER.length; pipeline.setParticleMode(PARTICLE_ORDER[partIdx]); }
+    if (input.consumeSlowMo()) { slowMo = !slowMo; loop.setTimeScale(slowMo ? 0.3 : 1); }
     if (!input.consumeInteract()) return;
     if (mode === 'walk' && taxi.canEnter(player.getPosition())) {
       mode = 'drive';
@@ -122,11 +117,11 @@ async function bootstrap(): Promise<void> {
       traffic.fixedUpdate(fixedDt, tp.x, tp.z);
       physics.step();
     },
-    onRender: (alpha, frameDt, fps) => {
+    onRender: (alpha, frameDt, fps, scaledDt) => {
       taxi.syncRender(alpha);
       traffic.syncRender();
       const isDriving = mode === 'drive';
-      if (!isDriving) player.syncRender(alpha, frameDt);
+      if (!isDriving) player.syncRender(alpha, scaledDt);
       else driverAnim.applySeatedDrive(taxi.getSteerAngle());
 
       const targetPos = isDriving ? taxi.getInterpolatedPosition() : player.getInterpolatedPosition();
@@ -145,12 +140,13 @@ async function bootstrap(): Promise<void> {
       const perf = pipeline.engine.getPerfSnapshot();
       const envName = pipeline.engine.getEnvironmentPreset().replace('_', ' ').toUpperCase();
       const ptName = pipeline.getParticleMode().toUpperCase();
-      const gfxLine = `GFX: ${pipeline.engine.getSettings().preset.toUpperCase()} · ${envName} (C) · PT:${ptName} (P) · ${perf.calls} dc · ${(perf.triangles / 1000).toFixed(0)}k tris`;
+      const slomoTag = slowMo ? ' · SLOW-MO (T)' : ' · (T) Slow-Mo';
+      const gfxLine = `GFX: ${pipeline.engine.getSettings().preset.toUpperCase()} · ${envName} (C) · PT:${ptName} (P)${slomoTag} · ${perf.calls} dc`;
       hud.update(frameDt, fps, targetPos, input.isPointerLocked(), mode, taxiSpeed, prompt, gfxLine);
 
       const tp = taxi.getInterpolatedPosition();
-      crowd.update(frameDt, targetPos.x, targetPos.z, tp.x, tp.z);
-      pipeline.renderFrame(frameDt, targetPos.x, targetPos.y + 0.8, targetPos.z);
+      crowd.update(scaledDt, targetPos.x, targetPos.z, tp.x, tp.z);
+      pipeline.renderFrame(scaledDt, targetPos.x, targetPos.y + 0.8, targetPos.z);
     },
   });
 
@@ -180,6 +176,7 @@ async function bootstrap(): Promise<void> {
     setEnvironmentPreset: (preset) => pipeline.setEnvironmentPreset(preset),
     setParticleMode: (mode) => pipeline.setParticleMode(mode),
     setCinematicDof: (on, f, a, m) => pipeline.setCinematicDof(on, f, a, m),
+    setSlowMotion: (enabled) => { slowMo = enabled; loop.setTimeScale(enabled ? 0.3 : 1); },
   };
 
   loading.hide();
