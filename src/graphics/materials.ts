@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { CONFIG } from '../config';
 import {
-  createAsphaltTexture,
   createFacadeTexture,
   createGroundTexture,
   createRoofTexture,
@@ -13,6 +12,7 @@ import {
   createGroundPbrMaps,
   createSidewalkPbrMaps,
 } from './pbrTextures';
+import { createAsphaltPuddleMaps } from './puddleMask';
 import type { GraphicsSettings } from './settings';
 
 export class MaterialLibrary {
@@ -65,41 +65,43 @@ export class MaterialLibrary {
     this.taxiHeadlight = this.regMat(new THREE.MeshStandardMaterial({ color: t.headlightColor, emissive: t.headlightColor, emissiveIntensity: 0.9 }));
     this.taxiTaillight = this.regMat(new THREE.MeshStandardMaterial({ color: t.taillightColor, emissive: t.taillightColor, emissiveIntensity: 0.7 }));
 
-    const majorMap = this.regTex(createAsphaltTexture(m.majorRoadColor, 12));
-    const majorPbr = createAsphaltPbrMaps(sz, aniso, 0.45);
-    this.regTex(majorPbr.normalMap, majorPbr.roughnessMap, majorPbr.aoMap);
+    const majorPuddle = createAsphaltPuddleMaps(m.majorRoadColor, sz, aniso, 0.52);
+    this.regTex(majorPuddle.map, majorPuddle.normalMap, majorPuddle.roughnessMap, majorPuddle.clearcoatMap, majorPuddle.aoMap);
     this.majorRoad = this.regMat(new THREE.MeshPhysicalMaterial({
-      map: majorMap,
-      normalMap: majorPbr.normalMap,
-      normalScale: new THREE.Vector2(0.28, 0.28),
-      roughnessMap: majorPbr.roughnessMap,
-      aoMap: majorPbr.aoMap,
+      map: majorPuddle.map,
+      normalMap: majorPuddle.normalMap,
+      normalScale: new THREE.Vector2(0.32, 0.32),
+      roughnessMap: majorPuddle.roughnessMap,
+      aoMap: majorPuddle.aoMap,
       aoMapIntensity: 0.72,
-      clearcoat: 0.65,
-      clearcoatRoughness: 0.26,
-      clearcoatRoughnessMap: majorPbr.roughnessMap,
-      envMapIntensity: 1.15,
+      clearcoat: 1.0,
+      clearcoatMap: majorPuddle.clearcoatMap,
+      clearcoatRoughness: 0.04,
+      clearcoatRoughnessMap: majorPuddle.roughnessMap,
+      envMapIntensity: 1.55,
       roughness: 1.0,
-      metalness: 0.06,
+      metalness: 0.08,
       polygonOffset: true,
       polygonOffsetFactor: -2,
       polygonOffsetUnits: -2,
     }));
 
-    const minorMap = this.regTex(createAsphaltTexture(m.minorRoadColor, 18));
-    const minorPbr = createAsphaltPbrMaps(sz, aniso, 0.35);
-    this.regTex(minorPbr.normalMap, minorPbr.roughnessMap, minorPbr.aoMap);
+    const minorPuddle = createAsphaltPuddleMaps(m.minorRoadColor, sz, aniso, 0.59);
+    this.regTex(minorPuddle.map, minorPuddle.normalMap, minorPuddle.roughnessMap, minorPuddle.clearcoatMap, minorPuddle.aoMap);
     this.minorRoad = this.regMat(new THREE.MeshPhysicalMaterial({
-      map: minorMap,
-      normalMap: minorPbr.normalMap,
+      map: minorPuddle.map,
+      normalMap: minorPuddle.normalMap,
       normalScale: new THREE.Vector2(0.45, 0.45),
-      roughnessMap: minorPbr.roughnessMap,
-      aoMap: minorPbr.aoMap,
+      roughnessMap: minorPuddle.roughnessMap,
+      aoMap: minorPuddle.aoMap,
       aoMapIntensity: 0.8,
-      clearcoat: 0.45,
-      clearcoatRoughness: 0.34,
-      clearcoatRoughnessMap: minorPbr.roughnessMap,
+      clearcoat: 0.9,
+      clearcoatMap: minorPuddle.clearcoatMap,
+      clearcoatRoughness: 0.06,
+      clearcoatRoughnessMap: minorPuddle.roughnessMap,
+      envMapIntensity: 1.3,
       roughness: 1.0,
+      metalness: 0.06,
       polygonOffset: true,
       polygonOffsetFactor: -1,
       polygonOffsetUnits: -1,
