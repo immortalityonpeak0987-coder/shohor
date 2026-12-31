@@ -5,6 +5,7 @@ import type { InputManager } from '../core/input';
 import type { MaterialLibrary } from '../graphics/materials';
 import type { Vec3State } from '../player/controller';
 import type { PhysicsWorld } from '../world/physics';
+import { updateSuspensionRig } from './suspensionRig';
 import { createTaxiMesh, type TaxiVisual } from './taxiMesh';
 import { createTaxiRig } from './taxiSetup';
 
@@ -32,8 +33,8 @@ export class Taxi {
   private readonly resetQuat = new THREE.Quaternion();
   private readonly resetAxis = new THREE.Vector3(0, 1, 0);
 
-  private steerAngle = 0;
-  private speedMs = 0;
+  private steerAngle = 0; private speedMs = 0; private prevSpeedMs = 0;
+  private bodyPitch = 0; private bodyRoll = 0;
 
   constructor(
     scene: THREE.Scene,
@@ -88,21 +89,13 @@ export class Taxi {
     // Exclude taxi body (lower + cabin colliders share parent rigidBody)
     const rightHit = physics.castSphereDistance(ox, oy, oz, this.right.x, 0, this.right.z, pRadius, t.exitSideOffset, this.chassisCollider);
     if (rightHit < 0) {
-      out.x = ox + this.right.x * t.exitSideOffset;
-      out.y = Math.max(CONFIG.player.radius + CONFIG.player.halfHeight, oy);
-      out.z = oz + this.right.z * t.exitSideOffset;
-      return;
+      out.x = ox + this.right.x * t.exitSideOffset; out.y = Math.max(CONFIG.player.radius + CONFIG.player.halfHeight, oy); out.z = oz + this.right.z * t.exitSideOffset; return;
     }
     const leftHit = physics.castSphereDistance(ox, oy, oz, -this.right.x, 0, -this.right.z, pRadius, t.exitSideOffset, this.chassisCollider);
     if (leftHit < 0) {
-      out.x = ox - this.right.x * t.exitSideOffset;
-      out.y = Math.max(CONFIG.player.radius + CONFIG.player.halfHeight, oy);
-      out.z = oz - this.right.z * t.exitSideOffset;
-      return;
+      out.x = ox - this.right.x * t.exitSideOffset; out.y = Math.max(CONFIG.player.radius + CONFIG.player.halfHeight, oy); out.z = oz - this.right.z * t.exitSideOffset; return;
     }
-    out.x = ox;
-    out.y = this.currPos.y + 1.95;
-    out.z = oz;
+    out.x = ox; out.y = this.currPos.y + 1.95; out.z = oz;
   }
 
   public fixedUpdate(dt: number, input: InputManager, active: boolean): void {
@@ -110,10 +103,15 @@ export class Taxi {
     this.prevPos.x = this.currPos.x; this.prevPos.y = this.currPos.y; this.prevPos.z = this.currPos.z;
     this.prevQuat.copy(this.currQuat);
 
-    const maxSpeed = t.maxSpeedKmh * KMH_TO_MS;
-    const maxReverse = t.maxReverseKmh * KMH_TO_MS;
+    const maxSpeed = t.maxSpeedKmh * KMH_TO_MS; const maxReverse = t.maxReverseKmh * KMH_TO_MS;
     const forwardSpeed = this.vehicle.currentVehicleSpeed();
-    this.speedMs = forwardSpeed;
+    const accel = (forwardSpeed - this.prevSpeedMs) / Math.max(dt, 0.001);
+    this.prevSpeedMs = forwardSpeed; this.speedMs = forwardSpeed;
+    const targetPitch = THREE.MathUtils.clamp(-accel * 0.009, -0.055, 0.055);
+    const targetRoll = THREE.MathUtils.clamp(forwardSpeed * this.steerAngle * 0.012, -0.065, 0.065);
+    const tiltBlend = 1 - Math.exp(-10 * dt);
+    this.bodyPitch += (targetPitch - this.bodyPitch) * tiltBlend;
+    this.bodyRoll += (targetRoll - this.bodyRoll) * tiltBlend;
 
     let throttle = 0;
     let brake = 0;
@@ -124,8 +122,7 @@ export class Taxi {
       if (input.consumeReset()) this.tryReset();
       const accelHeld = input.isKeyHeld('KeyW') || input.isKeyHeld('ArrowUp');
       const brakeHeld = input.isKeyHeld('KeyS') || input.isKeyHeld('ArrowDown');
-      const leftHeld = input.isKeyHeld('KeyA') || input.isKeyHeld('ArrowLeft');
-      const rightHeld = input.isKeyHeld('KeyD') || input.isKeyHeld('ArrowRight');
+    const leftHeld = input.isKeyHeld('KeyA') || input.isKeyHeld('ArrowLeft'); const rightHeld = input.isKeyHeld('KeyD') || input.isKeyHeld('ArrowRight');
       const handbrakeHeld = input.isKeyHeld('Space');
 
       if (accelHeld) {
@@ -151,10 +148,8 @@ export class Taxi {
     this.vehicle.setWheelEngineForce(1, throttle * 0.4);
     this.vehicle.setWheelEngineForce(2, throttle * 0.6);
     this.vehicle.setWheelEngineForce(3, throttle * 0.6);
-    this.vehicle.setWheelBrake(0, brake);
-    this.vehicle.setWheelBrake(1, brake);
-    this.vehicle.setWheelBrake(2, brake + handbrake);
-    this.vehicle.setWheelBrake(3, brake + handbrake);
+    this.vehicle.setWheelBrake(0, brake); this.vehicle.setWheelBrake(1, brake);
+    this.vehicle.setWheelBrake(2, brake + handbrake); this.vehicle.setWheelBrake(3, brake + handbrake);
 
     this.vehicle.updateVehicle(dt, undefined, undefined, this.filterPredicate);
     const p = this.body.translation();
@@ -174,11 +169,14 @@ export class Taxi {
 
     for (let i = 0; i < 4; i += 1) {
       const len = this.vehicle.wheelSuspensionLength(i) ?? CONFIG.taxi.suspensionRestLength;
+      const steer = this.vehicle.wheelSteering(i) ?? 0;
       const wv = this.visual.wheels[i];
       wv.pivot.position.y = CONFIG.taxi.wheelAttachY - len;
-      wv.pivot.rotation.y = this.vehicle.wheelSteering(i) ?? 0;
+      wv.pivot.rotation.y = steer;
       wv.spin.rotation.x = this.vehicle.wheelRotation(i) ?? 0;
+      updateSuspensionRig(this.visual.suspension, i, len, steer);
     }
+    this.visual.suspension.bodyTilt.rotation.set(this.bodyPitch, 0, this.bodyRoll);
     this.visual.steeringWheel.rotation.z = -this.steerAngle * 2.4;
   }
 

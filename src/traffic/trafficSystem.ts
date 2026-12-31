@@ -19,6 +19,9 @@ interface TrafficCar {
   z: number;
   yaw: number;
   seed: number;
+  suspBounce: number;
+  bodyPitch: number;
+  bodyRoll: number;
 }
 
 const FLEET_ORDER: readonly CarType[] = [
@@ -87,7 +90,7 @@ export class TrafficSystem {
       mesh.position.set(x, roadY, z);
       mesh.rotation.y = yaw;
       const maxSpeed = 6.0 + hash(i * 13.3) * 5.0;
-      this.cars.push({ mesh, body, halfH: spec.halfH, halfL: spec.halfL, edge, dist, speed: maxSpeed, maxSpeed, x, z, yaw, seed: i * 1.73 });
+      this.cars.push({ mesh, body, halfH: spec.halfH, halfL: spec.halfL, edge, dist, speed: maxSpeed, maxSpeed, x, z, yaw, seed: i * 1.73, suspBounce: 0, bodyPitch: 0, bodyRoll: 0 });
     }
   }
 
@@ -114,7 +117,9 @@ export class TrafficSystem {
         }
       }
 
+      const prevSpeed = c.speed;
       c.speed += (targetSpeed - c.speed) * (1 - Math.exp(-5.5 * dt));
+      const accel = (c.speed - prevSpeed) / Math.max(dt, 0.001);
       c.dist += c.speed * dt;
       while (c.dist >= c.edge.len) {
         c.dist -= c.edge.len;
@@ -136,6 +141,12 @@ export class TrafficSystem {
       while (diff < -Math.PI) diff += Math.PI * 2;
       c.yaw += diff * (1 - Math.exp(-8 * dt));
 
+      // Lightweight dynamic suspension squat/dive, corner roll & subtle road ripple
+      const tiltBlend = 1 - Math.exp(-9 * dt);
+      c.bodyPitch += (THREE.MathUtils.clamp(-accel * 0.007, -0.04, 0.04) - c.bodyPitch) * tiltBlend;
+      c.bodyRoll += (THREE.MathUtils.clamp(diff * c.speed * 0.008, -0.05, 0.05) - c.bodyRoll) * tiltBlend;
+      c.suspBounce = Math.sin(c.dist * 1.15 + i * 2.3) * 0.014 * Math.min(1, c.speed / 6);
+
       this.quat.setFromAxisAngle(this.yAxis, c.yaw);
       c.body.setNextKinematicTranslation({ x: c.x, y: roadY + c.halfH, z: c.z });
       c.body.setNextKinematicRotation({ x: this.quat.x, y: this.quat.y, z: this.quat.z, w: this.quat.w });
@@ -146,8 +157,9 @@ export class TrafficSystem {
     const roadY = CONFIG.map.roadY;
     for (let i = 0; i < this.cars.length; i += 1) {
       const c = this.cars[i];
-      c.mesh.position.set(c.x, roadY, c.z);
-      c.mesh.rotation.y = c.yaw;
+      c.mesh.position.set(c.x, roadY + c.suspBounce, c.z);
+      c.mesh.rotation.order = 'YXZ';
+      c.mesh.rotation.set(c.bodyPitch, c.yaw, c.bodyRoll);
     }
   }
 
