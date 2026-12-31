@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { CONFIG } from '../config';
 import type { MaterialLibrary } from '../graphics/materials';
+import type { CrashableParts } from './crashRig';
 import { createSuspensionRig, type SuspensionRig } from './suspensionRig';
 import { createTaxiInterior } from './taxiInterior';
 import { createTaxiTextures } from './taxiTextures';
@@ -16,6 +17,7 @@ export interface TaxiVisual {
   readonly steeringWheel: THREE.Group;
   readonly driverSeat: THREE.Group;
   readonly suspension: SuspensionRig;
+  readonly crashParts: CrashableParts;
 }
 
 /** Sculpted Ambassador Mark IV Kolkata yellow taxi with mechanical coilover suspension rig. */
@@ -82,6 +84,8 @@ export function createTaxiMesh(mats: MaterialLibrary): TaxiVisual {
   const roof = new THREE.Mesh(roofGeo, paintMat);
   roof.castShadow = true; roof.receiveShadow = true; body.add(roof);
 
+  const mirrorLeft = new THREE.Group(); const mirrorRight = new THREE.Group();
+  body.add(mirrorLeft, mirrorRight);
   const addPillar = (x: number, y: number, z: number, h: number, rx: number): void => {
     const p = new THREE.Mesh(new THREE.BoxGeometry(0.065, h, 0.085), paintMat);
     p.position.set(x, y, z); p.rotation.x = rx; p.castShadow = true; body.add(p);
@@ -96,10 +100,10 @@ export function createTaxiMesh(mats: MaterialLibrary): TaxiVisual {
       const handle = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.035, 0.16), chromeMat);
       handle.position.set(sx * 1.26, 0.39, dz); body.add(handle);
     }
+    const mg = sx > 0 ? mirrorLeft : mirrorRight; mg.position.set(sx * 1.23, 0.52, 0.72);
     const mirrorArm = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.025, 0.03), chromeMat);
-    mirrorArm.position.set(sx * 1.23, 0.52, 0.72); body.add(mirrorArm);
     const mirrorCap = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.08, 0.06), chromeMat);
-    mirrorCap.position.set(sx * 1.36, 0.54, 0.71); body.add(mirrorCap);
+    mirrorCap.position.set(sx * 0.13, 0.02, -0.01); mg.add(mirrorArm, mirrorCap);
   }
 
   const windshield = new THREE.Mesh(new THREE.BoxGeometry(1.32, 0.44, 0.03), glassMat);
@@ -122,32 +126,30 @@ export function createTaxiMesh(mats: MaterialLibrary): TaxiVisual {
     slat.position.set(0, 0.13 + i * 0.06, 2.045); body.add(slat);
   }
   const bumperGeo = new THREE.BoxGeometry(1.76, 0.11, 0.14);
+  const frontBumper = new THREE.Group(); const rearBumper = new THREE.Group(); body.add(frontBumper, rearBumper);
   for (const bz of [2.09, -2.06]) {
+    const bg = bz > 0 ? frontBumper : rearBumper;
     const bmp = new THREE.Mesh(bumperGeo, chromeMat);
-    bmp.position.set(0, -0.02, bz); bmp.castShadow = true; body.add(bmp);
+    bmp.position.set(0, -0.02, bz); bmp.castShadow = true; bg.add(bmp);
     for (const ox of [-0.48, 0.48]) {
       const ov = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.15, 0.1), rubberMat);
-      ov.position.set(ox, 0.01, bz + Math.sign(bz) * 0.04); body.add(ov);
+      ov.position.set(ox, 0.01, bz + Math.sign(bz) * 0.04); bg.add(ov);
     }
     const pl = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.12), plateMat);
     pl.position.set(0, 0.04, bz + Math.sign(bz) * 0.075);
     if (bz < 0) pl.rotation.y = Math.PI;
-    body.add(pl);
+    bg.add(pl);
   }
 
+  const headLights: THREE.Mesh[] = []; const tailLights: THREE.Mesh[] = [];
   const bezelGeo = new THREE.TorusGeometry(0.115, 0.02, 8, 16);
   const lensGeo = new THREE.SphereGeometry(0.105, 12, 8);
   for (const sx of [-0.58, 0.58]) {
-    const bz = new THREE.Mesh(bezelGeo, chromeMat);
-    bz.position.set(sx, 0.27, 2.04); body.add(bz);
-    const hl = new THREE.Mesh(lensGeo, headLensMat);
-    hl.scale.set(1, 1, 0.4); hl.position.set(sx, 0.27, 2.04); body.add(hl);
-    const ind = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.06, 0.05), amberMat);
-    ind.position.set(sx * 1.06, 0.11, 2.04); body.add(ind);
-    const tl = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.24, 0.06), tailMat);
-    tl.position.set(sx * 1.08, 0.23, -2.01); body.add(tl);
-    const rind = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.06, 0.06), amberMat);
-    rind.position.set(sx * 1.08, 0.09, -2.01); body.add(rind);
+    const bz = new THREE.Mesh(bezelGeo, chromeMat); bz.position.set(sx, 0.27, 2.04); body.add(bz);
+    const hl = new THREE.Mesh(lensGeo, headLensMat); hl.scale.set(1, 1, 0.4); hl.position.set(sx, 0.27, 2.04); body.add(hl); headLights.push(hl);
+    const ind = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.06, 0.05), amberMat); ind.position.set(sx * 1.06, 0.11, 2.04); body.add(ind);
+    const tl = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.24, 0.06), tailMat); tl.position.set(sx * 1.08, 0.23, -2.01); body.add(tl); tailLights.push(tl);
+    const rind = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.06, 0.06), amberMat); rind.position.set(sx * 1.08, 0.09, -2.01); body.add(rind);
   }
 
   const signBase = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.04, 0.2), rubberMat);
@@ -186,5 +188,6 @@ export function createTaxiMesh(mats: MaterialLibrary): TaxiVisual {
     return { pivot, spin };
   });
 
-  return { root, wheels, steeringWheel: interior.steeringWheel, driverSeat, suspension };
+  const crashParts: CrashableParts = { root, hood, boot, frontBumper, rearBumper, headLights, tailLights, mirrorLeft, mirrorRight };
+  return { root, wheels, steeringWheel: interior.steeringWheel, driverSeat, suspension, crashParts };
 }

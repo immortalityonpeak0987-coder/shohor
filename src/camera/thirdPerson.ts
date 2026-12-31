@@ -14,6 +14,7 @@ export class ThirdPersonCamera {
   private currentDistance: number;
   private currentRaise = 0;
   private currentOpacity = 1;
+  private shake = 0;
   private pivotX: number;
   private pivotY: number;
   private pivotZ: number;
@@ -36,6 +37,10 @@ export class ThirdPersonCamera {
 
   public setChaseYaw(yaw: number): void {
     this.yaw = yaw;
+  }
+
+  public addShake(amount: number): void {
+    this.shake = Math.min(1, Math.max(this.shake, amount));
   }
 
   public update(
@@ -122,9 +127,15 @@ export class ThirdPersonCamera {
     }
 
     const dist = this.currentDistance;
+    let sx = 0; let sy = 0;
+    if (this.shake > 0.005) {
+      sx = (Math.sin(performance.now() * 0.07) * 0.22) * this.shake;
+      sy = (Math.cos(performance.now() * 0.09) * 0.16) * this.shake;
+      this.shake *= Math.exp(-8.5 * dt);
+    } else this.shake = 0;
     this.camera.position.set(
-      this.pivotX + dirX * dist,
-      this.pivotY + dirY * dist + this.currentRaise,
+      this.pivotX + dirX * dist + sx,
+      this.pivotY + dirY * dist + this.currentRaise + sy,
       this.pivotZ + dirZ * dist,
     );
     this.camera.lookAt(this.pivotX, this.pivotY, this.pivotZ);

@@ -5,6 +5,7 @@ import type { InputManager } from '../core/input';
 import type { MaterialLibrary } from '../graphics/materials';
 import type { Vec3State } from '../player/controller';
 import type { PhysicsWorld } from '../world/physics';
+import { CrashRig } from './crashRig';
 import { updateSuspensionRig } from './suspensionRig';
 import { createTaxiMesh, type TaxiVisual } from './taxiMesh';
 import { createTaxiRig } from './taxiSetup';
@@ -17,24 +18,19 @@ export class Taxi {
   public readonly chassisCollider: RAPIER.Collider;
 
   private readonly visual: TaxiVisual;
+  private readonly crash: CrashRig;
   private readonly body: RAPIER.RigidBody;
   private readonly vehicle: RAPIER.DynamicRayCastVehicleController;
   private readonly filterPredicate: (col: RAPIER.Collider) => boolean;
 
-  private readonly prevPos: Vec3State;
-  private readonly currPos: Vec3State;
-  private readonly interpPos: Vec3State;
-  private readonly prevQuat = new THREE.Quaternion();
-  private readonly currQuat = new THREE.Quaternion();
-  private readonly interpQuat = new THREE.Quaternion();
-  private readonly fwd = new THREE.Vector3();
-  private readonly right = new THREE.Vector3();
-  private readonly up = new THREE.Vector3();
-  private readonly resetQuat = new THREE.Quaternion();
-  private readonly resetAxis = new THREE.Vector3(0, 1, 0);
-
+  private readonly prevPos: Vec3State; private readonly currPos: Vec3State; private readonly interpPos: Vec3State;
+  private readonly prevQuat = new THREE.Quaternion(); private readonly currQuat = new THREE.Quaternion();
+  private readonly interpQuat = new THREE.Quaternion(); private readonly fwd = new THREE.Vector3();
+  private readonly right = new THREE.Vector3(); private readonly up = new THREE.Vector3();
+  private readonly resetQuat = new THREE.Quaternion(); private readonly resetAxis = new THREE.Vector3(0, 1, 0);
   private steerAngle = 0; private speedMs = 0; private prevSpeedMs = 0;
-  private bodyPitch = 0; private bodyRoll = 0;
+  private prevVx = 0; private prevVz = 0; private bodyPitch = 0; private bodyRoll = 0; private pendingShake = 0;
+  private readonly hoodPt = new THREE.Vector3();
 
   constructor(
     scene: THREE.Scene,
@@ -45,6 +41,7 @@ export class Taxi {
     const s = spawn ?? CONFIG.taxi.spawn;
     this.visual = createTaxiMesh(mats);
     this.mesh = this.visual.root;
+    this.crash = new CrashRig(scene, this.visual.crashParts);
     scene.add(this.mesh);
 
     this.prevPos = { x: s.x, y: s.y, z: s.z };
@@ -63,14 +60,10 @@ export class Taxi {
   public getInterpolatedPosition(): Readonly<Vec3State> { return this.interpPos; }
   public getSteerAngle(): number { return this.steerAngle; }
   public getDriverSeat(): THREE.Group { return this.visual.driverSeat; }
-  public getSpeedKmh(): number {
-    const kmh = Math.abs(this.speedMs) * MS_TO_KMH;
-    return kmh < 0.8 ? 0 : kmh;
-  }
-  public getForwardYaw(): number {
-    this.fwd.set(0, 0, 1).applyQuaternion(this.interpQuat);
-    return Math.atan2(-this.fwd.x, -this.fwd.z);
-  }
+  public getCrashDamage(): number { return this.crash.getDamage(); }
+  public consumeCrashShake(): number { const s = this.pendingShake; this.pendingShake = 0; return s; }
+  public getSpeedKmh(): number { const kmh = Math.abs(this.speedMs) * MS_TO_KMH; return kmh < 0.8 ? 0 : kmh; }
+  public getForwardYaw(): number { this.fwd.set(0, 0, 1).applyQuaternion(this.interpQuat); return Math.atan2(-this.fwd.x, -this.fwd.z); }
 
   public canEnter(playerPos: Readonly<Vec3State>): boolean {
     const dx = playerPos.x - this.currPos.x; const dy = playerPos.y - this.currPos.y; const dz = playerPos.z - this.currPos.z;
@@ -100,23 +93,29 @@ export class Taxi {
 
   public fixedUpdate(dt: number, input: InputManager, active: boolean): void {
     const t = CONFIG.taxi;
-    this.prevPos.x = this.currPos.x; this.prevPos.y = this.currPos.y; this.prevPos.z = this.currPos.z;
-    this.prevQuat.copy(this.currQuat);
+    this.prevPos.x = this.currPos.x; this.prevPos.y = this.currPos.y; this.prevPos.z = this.currPos.z; this.prevQuat.copy(this.currQuat);
 
     const maxSpeed = t.maxSpeedKmh * KMH_TO_MS; const maxReverse = t.maxReverseKmh * KMH_TO_MS;
     const forwardSpeed = this.vehicle.currentVehicleSpeed();
     const accel = (forwardSpeed - this.prevSpeedMs) / Math.max(dt, 0.001);
     this.prevSpeedMs = forwardSpeed; this.speedMs = forwardSpeed;
+    const lv = this.body.linvel();
+    const dvx = lv.x - this.prevVx; const dvz = lv.z - this.prevVz;
+    const dv = Math.hypot(dvx, dvz);
+    this.prevVx = lv.x; this.prevVz = lv.z;
+    if (dv > 2.4) {
+      this.fwd.set(0, 0, 1).applyQuaternion(this.currQuat);
+      const sideSign = dvx * this.fwd.x + dvz * this.fwd.z <= 0 ? 1 : -1;
+      this.hoodPt.set(0, 0.3, sideSign * 1.9).applyQuaternion(this.currQuat).add(this.currPos);
+      this.pendingShake = Math.max(this.pendingShake, this.crash.triggerImpact(this.hoodPt.x, this.hoodPt.y, this.hoodPt.z, sideSign, dv));
+    }
     const targetPitch = THREE.MathUtils.clamp(-accel * 0.009, -0.055, 0.055);
     const targetRoll = THREE.MathUtils.clamp(forwardSpeed * this.steerAngle * 0.012, -0.065, 0.065);
     const tiltBlend = 1 - Math.exp(-10 * dt);
     this.bodyPitch += (targetPitch - this.bodyPitch) * tiltBlend;
     this.bodyRoll += (targetRoll - this.bodyRoll) * tiltBlend;
 
-    let throttle = 0;
-    let brake = 0;
-    let handbrake = 0;
-    let targetSteer = 0;
+    let throttle = 0; let brake = 0; let handbrake = 0; let targetSteer = 0;
 
     if (active) {
       if (input.consumeReset()) this.tryReset();
@@ -152,10 +151,11 @@ export class Taxi {
     this.vehicle.setWheelBrake(2, brake + handbrake); this.vehicle.setWheelBrake(3, brake + handbrake);
 
     this.vehicle.updateVehicle(dt, undefined, undefined, this.filterPredicate);
-    const p = this.body.translation();
-    const r = this.body.rotation();
+    const p = this.body.translation(); const r = this.body.rotation();
     this.currPos.x = p.x; this.currPos.y = p.y; this.currPos.z = p.z;
     this.currQuat.set(r.x, r.y, r.z, r.w);
+    this.hoodPt.set(0, 0.48, 1.35).applyQuaternion(this.currQuat).add(this.currPos);
+    this.crash.update(dt, this.hoodPt.x, this.hoodPt.y, this.hoodPt.z);
   }
 
   public syncRender(alpha: number): void {
@@ -181,15 +181,14 @@ export class Taxi {
   }
 
   private tryReset(): void {
+    if (this.crash.getDamage() > 0.1) this.crash.repair();
     this.up.set(0, 1, 0).applyQuaternion(this.currQuat);
     if (this.up.y > CONFIG.taxi.resetUpThreshold) return;
     this.fwd.set(0, 0, 1).applyQuaternion(this.currQuat);
     this.resetQuat.setFromAxisAngle(this.resetAxis, Math.atan2(this.fwd.x, this.fwd.z));
     this.body.setTranslation({ x: this.currPos.x, y: this.currPos.y + CONFIG.taxi.resetLiftY, z: this.currPos.z }, true);
     this.body.setRotation({ x: this.resetQuat.x, y: this.resetQuat.y, z: this.resetQuat.z, w: this.resetQuat.w }, true);
-    this.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
-    this.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
-    this.currQuat.copy(this.resetQuat);
-    this.prevQuat.copy(this.resetQuat);
+    this.body.setLinvel({ x: 0, y: 0, z: 0 }, true); this.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
+    this.currQuat.copy(this.resetQuat); this.prevQuat.copy(this.resetQuat);
   }
 }

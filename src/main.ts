@@ -94,7 +94,7 @@ async function bootstrap(): Promise<void> {
   let mode: GameMode = 'walk';
 
   const ENV_ORDER: readonly EnvironmentPreset[] = ['daylight', 'afternoon', 'golden_hour', 'overcast', 'evening', 'night'];
-  let envIdx = 0;
+  let envIdx = 2;
 
   const handleInteract = (): void => {
     if (input.consumeCycleEnv()) {
@@ -136,12 +136,16 @@ async function bootstrap(): Promise<void> {
 
       const targetPos = isDriving ? taxi.getInterpolatedPosition() : player.getInterpolatedPosition();
       const excludeCol = isDriving ? taxi.chassisCollider : player.collider;
+      const shake = taxi.consumeCrashShake();
+      if (shake > 0) camera.addShake(shake);
       camera.update(frameDt, input, targetPos, physics, excludeCol, setPlayerOpacity, isDriving, taxi.getForwardYaw());
 
       const taxiSpeed = taxi.getSpeedKmh();
       let prompt = '';
-      if (isDriving) prompt = taxi.canExit() ? 'E to exit' : 'Slow under 5 km/h to exit';
-      else if (taxi.canEnter(player.getPosition())) prompt = 'E to enter';
+      if (isDriving) {
+        const dmg = Math.round(taxi.getCrashDamage() * 100);
+        prompt = taxi.canExit() ? (dmg >= 20 ? `E to exit · DMG ${dmg}% (R repair)` : 'E to exit') : (dmg >= 20 ? `DMG ${dmg}% · R repair` : 'Slow under 5 km/h to exit');
+      } else if (taxi.canEnter(player.getPosition())) prompt = 'E to enter';
 
       const perf = pipeline.engine.getPerfSnapshot();
       const envName = pipeline.engine.getEnvironmentPreset().replace('_', ' ').toUpperCase();
