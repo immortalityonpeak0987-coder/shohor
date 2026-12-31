@@ -17,6 +17,7 @@ export class GraphicsPipeline {
   public readonly fog: VolumetricFog;
   public readonly particles: ParticleSystem;
   private reflections: PlanarReflections | null = null;
+  private particleMode: ParticleMode = 'ambient';
   private readonly lighting: LightingRig;
   private readonly renderer: THREE.WebGLRenderer;
   private readonly scene: THREE.Scene;
@@ -45,7 +46,7 @@ export class GraphicsPipeline {
     this.fog = new VolumetricFog(scene);
     this.env = new EnvironmentManager(renderer, scene);
     this.post = new PostProcessingManager(renderer, scene, camera, s);
-    this.particles = new ParticleSystem(scene, 0);
+    this.particles = new ParticleSystem(scene, Math.min(360, s.particleCount));
 
     this.setEnvironmentPreset('golden_hour');
     this.lighting.applyGraphicsSettings(s);
@@ -58,7 +59,7 @@ export class GraphicsPipeline {
       this.lighting.applyGraphicsSettings(next);
       this.post.applySettings(next);
       this.fog.setEnabled(next.volumetricFog);
-      this.particles.setCount(0);
+      this.particles.setCount(this.particleMode === 'off' ? 0 : this.particleMode === 'ambient' ? Math.min(360, next.particleCount) : next.particleCount);
       this.reflections?.applySettings(next);
       this.setEnvironmentPreset(this.engine.getEnvironmentPreset());
     });
@@ -79,9 +80,13 @@ export class GraphicsPipeline {
     this.renderer.toneMappingExposure = params.exposure;
   }
 
+  public getParticleMode(): ParticleMode { return this.particleMode; }
+
   public setParticleMode(mode: ParticleMode): void {
+    this.particleMode = mode;
     this.particles.setMode(mode);
-    this.particles.setCount(mode === 'ambient' ? 0 : this.engine.getSettings().particleCount);
+    const max = this.engine.getSettings().particleCount;
+    this.particles.setCount(mode === 'off' ? 0 : mode === 'ambient' ? Math.min(360, max) : max);
   }
 
   public setCinematicDof(enabled: boolean, focus = 10, aperture = 0.00018, maxblur = 0.0045): void {

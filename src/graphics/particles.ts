@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-export type ParticleMode = 'ambient' | 'rain' | 'debris';
+export type ParticleMode = 'ambient' | 'rain' | 'debris' | 'off';
 
 const MAX_PARTICLES = 1600;
 const BOX_XZ = 58;
@@ -77,24 +77,26 @@ export class ParticleSystem {
 
   public setMode(mode: ParticleMode): void {
     this.mode = mode;
+    this.points.visible = mode !== 'off';
     if (mode === 'rain') {
-      this.material.color.setHex(0xcbd5e1);
-      this.material.size = 0.11;
-      this.material.opacity = 0.52;
-      this.windX = 1.6;
-      this.windZ = 0.8;
-    } else if (mode === 'debris') {
-      this.material.color.setHex(0xb8a384);
-      this.material.size = 0.18;
-      this.material.opacity = 0.42;
-      this.windX = 2.4;
+      this.material.color.setHex(0xd8e2ec);
+      this.material.size = 0.14;
+      this.material.opacity = 0.56;
+      this.windX = 1.8;
       this.windZ = 0.9;
+    } else if (mode === 'debris') {
+      this.material.color.setHex(0xc99c6b);
+      this.material.size = 0.18;
+      this.material.opacity = 0.36;
+      this.windX = 2.6;
+      this.windZ = 1.0;
     } else {
-      this.material.color.setHex(0xfff1d6);
-      this.material.size = 0.13;
-      this.material.opacity = 0.28;
-      this.windX = 0.45;
-      this.windZ = 0.2;
+      // Warm golden-hour sunlit floating motes (no white snow look)
+      this.material.color.setHex(0xffd088);
+      this.material.size = 0.14;
+      this.material.opacity = 0.24;
+      this.windX = 0.55;
+      this.windZ = 0.22;
     }
   }
 

@@ -8,6 +8,7 @@ import type { PhysicsWorld } from '../world/physics';
 import { CrashRig } from './crashRig';
 import { updateSuspensionRig } from './suspensionRig';
 import { createTaxiMesh, type TaxiVisual } from './taxiMesh';
+import { TireSpray } from './tireSpray';
 import { createTaxiRig } from './taxiSetup';
 
 const KMH_TO_MS = 1 / 3.6;
@@ -19,6 +20,7 @@ export class Taxi {
 
   private readonly visual: TaxiVisual;
   private readonly crash: CrashRig;
+  private readonly spray: TireSpray;
   private readonly body: RAPIER.RigidBody;
   private readonly vehicle: RAPIER.DynamicRayCastVehicleController;
   private readonly filterPredicate: (col: RAPIER.Collider) => boolean;
@@ -42,6 +44,7 @@ export class Taxi {
     this.visual = createTaxiMesh(mats);
     this.mesh = this.visual.root;
     this.crash = new CrashRig(scene, this.visual.crashParts);
+    this.spray = new TireSpray(scene);
     scene.add(this.mesh);
 
     this.prevPos = { x: s.x, y: s.y, z: s.z };
@@ -156,6 +159,7 @@ export class Taxi {
     this.currQuat.set(r.x, r.y, r.z, r.w);
     this.hoodPt.set(0, 0.48, 1.35).applyQuaternion(this.currQuat).add(this.currPos);
     this.crash.update(dt, this.hoodPt.x, this.hoodPt.y, this.hoodPt.z);
+    this.spray.update(dt, this.currPos.x, this.currPos.y, this.currPos.z, this.currQuat, forwardSpeed, active && input.isKeyHeld('Space'));
   }
 
   public syncRender(alpha: number): void {

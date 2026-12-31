@@ -55,14 +55,7 @@ async function bootstrap(): Promise<void> {
   const physics = await PhysicsWorld.create();
   const view = createRenderer();
   const lighting = addLighting(view.scene);
-  const pipeline = new GraphicsPipeline(
-    view.renderer,
-    view.scene,
-    view.camera,
-    lighting,
-    (s) => view.applySettings(s),
-    'ultra',
-  );
+  const pipeline = new GraphicsPipeline(view.renderer, view.scene, view.camera, lighting, (s) => view.applySettings(s), 'ultra');
   const input = new InputManager(view.renderer.domElement);
 
   const tile = await loadMapTile(CONFIG.map.tileUrl, view.scene, physics, pipeline.materials);
@@ -77,10 +70,7 @@ async function bootstrap(): Promise<void> {
   const driverAnim = new HumanAnimator(seatedDriver);
   seatedDriver.root.visible = false;
   taxi.getDriverSeat().add(seatedDriver.root);
-  player.setBounds(
-    tile.bounds.width * 0.5 + CONFIG.map.groundMargin,
-    tile.bounds.depth * 0.5 + CONFIG.map.groundMargin,
-  );
+  player.setBounds(tile.bounds.width * 0.5 + CONFIG.map.groundMargin, tile.bounds.depth * 0.5 + CONFIG.map.groundMargin);
   const px = s.x - Math.sin(s.yaw) * 3.2;
   const pz = s.z - Math.cos(s.yaw) * 3.2;
   player.teleport(px, CONFIG.player.spawn.y, pz);
@@ -94,12 +84,17 @@ async function bootstrap(): Promise<void> {
   let mode: GameMode = 'walk';
 
   const ENV_ORDER: readonly EnvironmentPreset[] = ['daylight', 'afternoon', 'golden_hour', 'overcast', 'evening', 'night'];
-  let envIdx = 2;
+  const PARTICLE_ORDER: readonly ParticleMode[] = ['ambient', 'debris', 'rain', 'off'];
+  let envIdx = 2; let partIdx = 0;
 
   const handleInteract = (): void => {
     if (input.consumeCycleEnv()) {
       envIdx = (envIdx + 1) % ENV_ORDER.length;
       pipeline.setEnvironmentPreset(ENV_ORDER[envIdx]);
+    }
+    if (input.consumeCycleParticles()) {
+      partIdx = (partIdx + 1) % PARTICLE_ORDER.length;
+      pipeline.setParticleMode(PARTICLE_ORDER[partIdx]);
     }
     if (!input.consumeInteract()) return;
     if (mode === 'walk' && taxi.canEnter(player.getPosition())) {
@@ -149,7 +144,8 @@ async function bootstrap(): Promise<void> {
 
       const perf = pipeline.engine.getPerfSnapshot();
       const envName = pipeline.engine.getEnvironmentPreset().replace('_', ' ').toUpperCase();
-      const gfxLine = `GFX: ${pipeline.engine.getSettings().preset.toUpperCase()} · ${envName} (C) · ${perf.calls} dc · ${(perf.triangles / 1000).toFixed(0)}k tris`;
+      const ptName = pipeline.getParticleMode().toUpperCase();
+      const gfxLine = `GFX: ${pipeline.engine.getSettings().preset.toUpperCase()} · ${envName} (C) · PT:${ptName} (P) · ${perf.calls} dc · ${(perf.triangles / 1000).toFixed(0)}k tris`;
       hud.update(frameDt, fps, targetPos, input.isPointerLocked(), mode, taxiSpeed, prompt, gfxLine);
 
       const tp = taxi.getInterpolatedPosition();
