@@ -93,7 +93,7 @@ export function buildCarModel(type: CarType, colorHex: number, m: FleetMaterials
     // Compact Indian hatchback (short hood, upright rear hatch, roof rails)
     box(1.5, 0.48, 3.3, paint, 0.52);
     box(1.36, 0.46, 1.98, paint, 0.96, -0.32);
-    box(1.38, 0.34, 1.66, m.glass, 0.96, -0.34, 0, false);
+    box(1.39, 0.32, 2.02, m.glass, 0.96, -0.32, 0, false);
     box(1.32, 0.06, 1.85, paint, 1.2, -0.32);
     for (const sx of [-0.52, 0.52]) box(0.05, 0.06, 1.5, m.trim, 1.26, -0.32, sx, false);
     box(0.84, 0.16, 0.05, m.trim, 0.46, 1.65, 0, false);
@@ -103,7 +103,7 @@ export function buildCarModel(type: CarType, colorHex: number, m: FleetMaterials
     // Modern Kolkata SUV (wide stance, roof rack, rear spoiler, silver skid plates)
     box(1.84, 0.64, 4.4, paint, 0.72);
     box(1.66, 0.56, 2.75, paint, 1.3, -0.35);
-    box(1.68, 0.4, 2.42, m.glass, 1.3, -0.34, 0, false);
+    box(1.69, 0.38, 2.79, m.glass, 1.3, -0.35, 0, false);
     box(1.64, 0.07, 2.55, paint, 1.58, -0.36);
     for (const sx of [-0.66, 0.66]) box(0.07, 0.09, 2.1, m.chrome, 1.65, -0.35, sx, false);
     box(1.52, 0.08, 0.24, paint, 1.62, -1.62, 0, false); // Rear spoiler
@@ -116,7 +116,7 @@ export function buildCarModel(type: CarType, colorHex: number, m: FleetMaterials
     // Rugged boxy off-roader (vertical windshield, wide fender flares, rear spare wheel, light bar)
     box(1.76, 0.64, 3.9, paint, 0.78);
     box(1.56, 0.62, 2.08, m.trim, 1.38, -0.52); // Hard-top roof shell
-    box(1.59, 0.42, 1.68, m.glass, 1.38, -0.44, 0, false);
+    box(1.59, 0.4, 2.12, m.glass, 1.38, -0.52, 0, false);
     box(1.58, 0.42, 0.08, m.glass, 1.38, 0.52, 0, false); // Flat upright windshield
     for (const sx of [-0.9, 0.9]) {
       for (const sz of [-1.25, 1.28]) box(0.18, 0.22, 0.82, m.trim, 0.62, sz, sx, false); // Fender flares
@@ -132,7 +132,7 @@ export function buildCarModel(type: CarType, colorHex: number, m: FleetMaterials
     // Sleek executive sedan (long sculpted hood, low swept roofline, chrome multi-slat grille, dual exhaust)
     box(1.82, 0.46, 4.68, paint, 0.56);
     box(1.54, 0.42, 2.38, paint, 0.98, -0.22);
-    box(1.56, 0.32, 2.02, m.glass, 0.98, -0.22, 0, false);
+    box(1.57, 0.3, 2.42, m.glass, 0.98, -0.22, 0, false);
     box(1.48, 0.06, 2.1, paint, 1.2, -0.24);
     box(1.0, 0.22, 0.06, m.trim, 0.54, 2.34, 0, false);
     for (const sy of [0.5, 0.58]) box(0.96, 0.03, 0.07, m.chrome, sy, 2.35, 0, false);
@@ -144,7 +144,7 @@ export function buildCarModel(type: CarType, colorHex: number, m: FleetMaterials
     // Classic Kolkata yellow Ambassador taxi
     box(1.66, 0.52, 3.92, paint, 0.58);
     box(1.42, 0.5, 2.02, paint, 1.04, -0.14);
-    box(1.44, 0.36, 1.66, m.glass, 1.04, -0.14, 0, false);
+    box(1.45, 0.34, 2.06, m.glass, 1.04, -0.14, 0, false);
     box(0.46, 0.14, 0.18, m.sign, 1.36, 0.14, 0, false);
     box(0.84, 0.22, 0.05, m.trim, 0.54, 1.96, 0, false);
     for (const sy of [0.49, 0.56]) box(0.82, 0.025, 0.06, m.chrome, sy, 1.97, 0, false);

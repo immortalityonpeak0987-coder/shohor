@@ -29,9 +29,9 @@ interface TrafficCar {
   yaw: number;
 }
 
-// Authentic Kolkata traffic mix: Ambassador taxis + Alto + SUV + Thar + Mercedes
+// Authentic Kolkata traffic mix: Alto + SUV + Thar + Mercedes + Ambassador taxis right up front
 const FLEET_ORDER: readonly CarType[] = [
-  'taxi', 'alto', 'suv', 'taxi', 'mercedes', 'thar', 'alto', 'taxi', 'suv', 'mercedes',
+  'suv', 'mercedes', 'thar', 'alto', 'taxi', 'mercedes', 'suv', 'alto', 'thar', 'taxi',
 ];
 
 function hash(n: number): number {
