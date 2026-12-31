@@ -122,8 +122,9 @@ export function buildRoads(scene: THREE.Scene, roads: readonly TileRoad[], mats:
 
       pushQuad(targetP, targetU, ax + nx * hw, az + nz * hw, ax - nx * hw, az - nz * hw, bx + nx * hw, bz + nz * hw, bx - nx * hw, bz - nz * hw, ry, 0, 1, v0, v1);
       if (!foot) {
-        addCapDisc(targetP, targetU, ax, az, hw, ry);
-        if (i === r.pts.length - 2) addCapDisc(targetP, targetU, bx, bz, hw, ry);
+        // Drop cap discs slightly below straight ribbons to prevent coplanar z-fighting
+        addCapDisc(targetP, targetU, ax, az, hw, ry - 0.004);
+        if (i === r.pts.length - 2) addCapDisc(targetP, targetU, bx, bz, hw, ry - 0.004);
 
         // Curbs & sidewalks on major & residential roads (visual only, non-blocking)
         const swW = major ? m.sidewalkWidth : r.type === 'residential' ? m.minorSidewalkWidth : 0;

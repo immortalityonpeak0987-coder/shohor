@@ -50,7 +50,7 @@ export class PlanarReflections {
       });
       reflector.rotation.x = -Math.PI / 2;
       reflector.rotation.z = -spawnYaw + d.rot;
-      reflector.position.set(x, 0.039, z);
+      reflector.position.set(x, 0.072, z);
       reflector.visible = this.enabled;
 
       // Prevent recursive reflector-into-reflector renders

@@ -31,14 +31,14 @@ export class ContactShadow {
       polygonOffsetFactor: -4,
     });
     this.mesh = new THREE.Mesh(this.geometry, this.material);
-    this.mesh.position.y = 0.046;
+    this.mesh.position.y = 0.083;
     scene.add(this.mesh);
   }
 
   public sync(x: number, y: number, z: number, yaw: number): void {
     // Fade softly as vehicle lifts off ground (e.g. jumps/bumps)
     const heightAbove = Math.max(0, y - 0.52);
-    this.mesh.position.set(x, 0.046, z);
+    this.mesh.position.set(x, 0.083, z);
     this.mesh.rotation.set(0, yaw, 0);
     this.material.opacity = Math.max(0, 1 - heightAbove * 0.55);
   }

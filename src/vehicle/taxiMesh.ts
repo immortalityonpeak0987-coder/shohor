@@ -24,8 +24,8 @@ export function createTaxiMesh(mats: MaterialLibrary): TaxiVisual {
 
   const paintMat = new THREE.MeshPhysicalMaterial({
     map: tex.paintMap, roughnessMap: tex.paintRough, roughness: 1.0,
-    metalness: 0.1, clearcoat: 1.0, clearcoatRoughness: 0.1,
-    reflectivity: 0.9, envMapIntensity: 0.9,
+    metalness: 0.16, clearcoat: 1.0, clearcoatRoughness: 0.05,
+    reflectivity: 1.0, envMapIntensity: 1.35,
   });
   const glassMat = new THREE.MeshPhysicalMaterial({
     color: 0x16222c, roughness: 0.05, metalness: 0.08,

@@ -70,14 +70,17 @@ export class ThirdPersonCamera {
       if (this.targetDistance > c.maxDistance) this.targetDistance = c.maxDistance;
     }
 
+    const dt = Math.min(frameDt, 0.05);
     const offsetY = isDriving ? CONFIG.taxi.chaseOffsetY : c.targetOffsetY;
     const baseDist = isDriving ? Math.max(this.targetDistance, CONFIG.taxi.chaseDistance) : this.targetDistance;
 
-    const lerp = Math.min(1, c.followLerp * frameDt);
+    // Frame-rate-independent exponential damping (eliminates high-speed screen jitter)
+    const followXZ = 1 - Math.exp(-(isDriving ? 9.0 : c.followLerp) * dt);
+    const followY = 1 - Math.exp(-(isDriving ? 5.5 : c.followLerp) * dt);
     const goalY = target.y + offsetY;
-    this.pivotX += (target.x - this.pivotX) * lerp;
-    this.pivotY += (goalY - this.pivotY) * lerp;
-    this.pivotZ += (target.z - this.pivotZ) * lerp;
+    this.pivotX += (target.x - this.pivotX) * followXZ;
+    this.pivotY += (goalY - this.pivotY) * followY;
+    this.pivotZ += (target.z - this.pivotZ) * followXZ;
 
     const cosP = Math.cos(this.pitch);
     const dirX = Math.sin(this.yaw) * cosP;
@@ -97,9 +100,11 @@ export class ThirdPersonCamera {
     );
 
     const desiredDist = hitDist >= 0 ? Math.max(c.minCollisionDistance, hitDist) : baseDist;
-    const rate = desiredDist < this.currentDistance ? c.pullInSpeed : c.pullOutSpeed;
-    const smooth = 1 - Math.exp(-rate * frameDt);
-    this.currentDistance += (desiredDist - this.currentDistance) * smooth;
+    const distDiff = desiredDist - this.currentDistance;
+    if (Math.abs(distDiff) > 0.04) {
+      const rate = distDiff < 0 ? c.pullInSpeed : c.pullOutSpeed;
+      this.currentDistance += distDiff * (1 - Math.exp(-rate * dt));
+    }
 
     const closeT =
       this.currentDistance < c.raiseStartDistance

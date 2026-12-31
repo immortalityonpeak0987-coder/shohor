@@ -74,14 +74,15 @@ export class MaterialLibrary {
       roughnessMap: majorPbr.roughnessMap,
       aoMap: majorPbr.aoMap,
       aoMapIntensity: 0.85,
-      clearcoat: 0.75,
-      clearcoatRoughness: 0.22,
+      clearcoat: 0.9,
+      clearcoatRoughness: 0.14,
       clearcoatRoughnessMap: majorPbr.roughnessMap,
-      envMapIntensity: 1.25,
+      envMapIntensity: 1.45,
       roughness: 1.0,
-      metalness: 0.06,
+      metalness: 0.08,
       polygonOffset: true,
       polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
     }));
 
     const minorMap = this.regTex(createAsphaltTexture(m.minorRoadColor, 18));
@@ -97,6 +98,7 @@ export class MaterialLibrary {
       roughness: 1.0,
       polygonOffset: true,
       polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
     }));
 
     const swMap = this.regTex(createSidewalkTexture());
@@ -114,8 +116,8 @@ export class MaterialLibrary {
 
     this.footway = this.regMat(new THREE.MeshStandardMaterial({ color: m.footwayColor, roughness: 0.94 }));
     this.curb = this.regMat(new THREE.MeshStandardMaterial({ color: m.curbColor, roughness: 0.85 }));
-    this.edgeMarking = this.regMat(new THREE.MeshStandardMaterial({ color: m.edgeMarkingColor, roughness: 0.72, polygonOffset: true, polygonOffsetFactor: -3 }));
-    this.dashMarking = this.regMat(new THREE.MeshStandardMaterial({ color: m.markingColor, roughness: 0.68, polygonOffset: true, polygonOffsetFactor: -3 }));
+    this.edgeMarking = this.regMat(new THREE.MeshStandardMaterial({ color: m.edgeMarkingColor, roughness: 0.72, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
+    this.dashMarking = this.regMat(new THREE.MeshStandardMaterial({ color: m.markingColor, roughness: 0.68, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
 
     const roofMap = this.regTex(createRoofTexture(m.roofColor));
     const roofPbr = createAsphaltPbrMaps(Math.min(128, sz), aniso, 0.25);

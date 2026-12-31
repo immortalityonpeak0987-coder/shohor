@@ -43,8 +43,8 @@ export function buildBuildingContactAO(scene: THREE.Scene, buildings: readonly T
       const ax0 = ax + nx; const az0 = az + nz;
       const bx0 = bx + nx; const bz0 = bz + nz;
       pos.push(
-        ax0, 0.045, az0, bx0, 0.045, bz0, bx0, skirtH, bz0,
-        ax0, 0.045, az0, bx0, skirtH, bz0, ax0, skirtH, az0,
+        ax0, 0.098, az0, bx0, 0.098, bz0, bx0, skirtH, bz0,
+        ax0, 0.098, az0, bx0, skirtH, bz0, ax0, skirtH, az0,
       );
       uv.push(0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1);
     }
