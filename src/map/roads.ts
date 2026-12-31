@@ -98,6 +98,7 @@ export function buildRoads(scene: THREE.Scene, roads: readonly TileRoad[], mats:
   const swP: number[] = []; const swU: number[] = [];
   const curbP: number[] = []; const curbU: number[] = [];
   const dashP: number[] = []; const dashU: number[] = [];
+  const yellowP: number[] = []; const yellowU: number[] = [];
   const edgeP: number[] = []; const edgeU: number[] = [];
 
   for (const r of roads) {
@@ -137,19 +138,28 @@ export function buildRoads(scene: THREE.Scene, roads: readonly TileRoad[], mats:
             pushQuad(swP, swU, ax + nx * sl, az + nz * sl, ax + nx * sh, az + nz * sh, bx + nx * sl, bz + nz * sl, bx + nx * sh, bz + nz * sh, m.sidewalkY, 0, swW / 3, dist / 3, (dist + len) / 3);
           }
         }
-        // Dashed center markings & edge lines aligned to road segments
+        // Double golden-yellow centerline + crisp white outer lane dashes (reference look)
         if (major && len >= 2.0) {
           const eOff = hw - 0.35; const ew = m.edgeLineWidth * 0.5;
           for (const side of [-1, 1]) {
             const eo = side * eOff;
             pushQuad(edgeP, edgeU, ax + nx * (eo + ew), az + nz * (eo + ew), ax + nx * (eo - ew), az + nz * (eo - ew), bx + nx * (eo + ew), bz + nz * (eo + ew), bx + nx * (eo - ew), bz + nz * (eo - ew), m.markingY, 0, 1, 0, 1);
           }
-          const period = m.dashLength + m.dashGap;
-          const dw = m.dashWidth * 0.5;
-          for (let s = 1.2; s + m.dashLength <= len - 1.2; s += period) {
-            const sx0 = ax + ux * s; const sz0 = az + uz * s;
-            const sx1 = ax + ux * (s + m.dashLength); const sz1 = az + uz * (s + m.dashLength);
-            pushQuad(dashP, dashU, sx0 + nx * dw, sz0 + nz * dw, sx0 - nx * dw, sz0 - nz * dw, sx1 + nx * dw, sz1 + nz * dw, sx1 - nx * dw, sz1 - nz * dw, m.markingY, 0, 1, 0, 1);
+          const yOff = 0.14; const yw = 0.065;
+          for (const side of [-1, 1]) {
+            const yo = side * yOff;
+            pushQuad(yellowP, yellowU, ax + nx * (yo + yw), az + nz * (yo + yw), ax + nx * (yo - yw), az + nz * (yo - yw), bx + nx * (yo + yw), bz + nz * (yo + yw), bx + nx * (yo - yw), bz + nz * (yo - yw), m.markingY + 0.001, 0, 1, 0, 1);
+          }
+          if (w >= 8.5) {
+            const period = m.dashLength + m.dashGap; const dw = m.dashWidth * 0.5;
+            for (const side of [-1, 1]) {
+              const lo = side * (hw * 0.52);
+              for (let s = 1.2; s + m.dashLength <= len - 1.2; s += period) {
+                const sx0 = ax + ux * s; const sz0 = az + uz * s;
+                const sx1 = ax + ux * (s + m.dashLength); const sz1 = az + uz * (s + m.dashLength);
+                pushQuad(dashP, dashU, sx0 + nx * (lo + dw), sz0 + nz * (lo + dw), sx0 + nx * (lo - dw), sz0 + nz * (lo - dw), sx1 + nx * (lo + dw), sz1 + nz * (lo + dw), sx1 + nx * (lo - dw), sz1 + nz * (lo - dw), m.markingY, 0, 1, 0, 1);
+              }
+            }
           }
         }
       }
@@ -167,5 +177,6 @@ export function buildRoads(scene: THREE.Scene, roads: readonly TileRoad[], mats:
   pushLayer(swP, swU, mats.sidewalk);
   pushLayer(curbP, curbU, mats.curb);
   pushLayer(edgeP, edgeU, mats.edgeMarking);
+  pushLayer(yellowP, yellowU, mats.doubleYellow);
   pushLayer(dashP, dashU, mats.dashMarking);
 }

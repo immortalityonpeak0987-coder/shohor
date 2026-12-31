@@ -3,62 +3,65 @@ import { Sky } from 'three/examples/jsm/objects/Sky.js';
 import type { EnvironmentPreset } from './settings';
 
 export interface EnvPresetParams {
-  readonly elevation: number;
-  readonly azimuth: number;
-  readonly turbidity: number;
-  readonly rayleigh: number;
-  readonly mieCoefficient: number;
-  readonly mieDirectionalG: number;
-  readonly sunColor: number;
-  readonly sunIntensity: number;
-  readonly hemiSky: number;
-  readonly hemiGround: number;
-  readonly hemiIntensity: number;
-  readonly envIntensity: number;
-  readonly fogColor: number;
-  readonly exposure: number;
+  readonly elevation: number; readonly azimuth: number;
+  readonly turbidity: number; readonly rayleigh: number;
+  readonly mieCoefficient: number; readonly mieDirectionalG: number;
+  readonly sunColor: number; readonly sunIntensity: number;
+  readonly hemiSky: number; readonly hemiGround: number; readonly hemiIntensity: number;
+  readonly envIntensity: number; readonly fogColor: number; readonly exposure: number;
   readonly cloudOpacity: number;
+  readonly zenithHex: number; readonly horizonHex: number; readonly cloudHex: number;
 }
 
 export const ENV_PRESETS: Record<EnvironmentPreset, EnvPresetParams> = {
+  // Reference-matched dramatic soft-cloudy daylight (slate zenith, warm billowing clouds, luminous haze)
   daylight: {
-    elevation: 44, azimuth: 142, turbidity: 6.0, rayleigh: 1.8, mieCoefficient: 0.004, mieDirectionalG: 0.78,
-    sunColor: 0xfff3dc, sunIntensity: 2.35, hemiSky: 0xdff2ff, hemiGround: 0xa48c72, hemiIntensity: 0.85,
-    envIntensity: 0.9, fogColor: 0xc2d8e4, exposure: 0.72, cloudOpacity: 0.42,
+    elevation: 24, azimuth: 205, turbidity: 10.5, rayleigh: 0.9, mieCoefficient: 0.012, mieDirectionalG: 0.8,
+    sunColor: 0xfff0dc, sunIntensity: 1.9, hemiSky: 0xcdd3da, hemiGround: 0x8b847a, hemiIntensity: 1.05,
+    envIntensity: 0.95, fogColor: 0xcbc7c1, exposure: 0.86, cloudOpacity: 0.82,
+    zenithHex: 0x4f5c68, horizonHex: 0xd6cfc6, cloudHex: 0xf0ebe3,
   },
   afternoon: {
-    elevation: 28, azimuth: 215, turbidity: 8.5, rayleigh: 2.1, mieCoefficient: 0.006, mieDirectionalG: 0.82,
-    sunColor: 0xffe0b2, sunIntensity: 2.1, hemiSky: 0xe6e8f0, hemiGround: 0x9b7e60, hemiIntensity: 0.78,
-    envIntensity: 0.82, fogColor: 0xd9cdb8, exposure: 0.75, cloudOpacity: 0.36,
+    elevation: 28, azimuth: 215, turbidity: 8.5, rayleigh: 1.6, mieCoefficient: 0.006, mieDirectionalG: 0.82,
+    sunColor: 0xffe0b2, sunIntensity: 2.1, hemiSky: 0xe6e8f0, hemiGround: 0x9b7e60, hemiIntensity: 0.85,
+    envIntensity: 0.85, fogColor: 0xd9cdb8, exposure: 0.78, cloudOpacity: 0.55,
+    zenithHex: 0x5c7288, horizonHex: 0xe3d4c0, cloudHex: 0xfff2e0,
   },
   golden_hour: {
     elevation: 10, azimuth: 252, turbidity: 10, rayleigh: 3.2, mieCoefficient: 0.008, mieDirectionalG: 0.86,
-    sunColor: 0xffb36b, sunIntensity: 2.2, hemiSky: 0xffd1a8, hemiGround: 0x6e4e3a, hemiIntensity: 0.62,
-    envIntensity: 0.72, fogColor: 0xdba984, exposure: 0.82, cloudOpacity: 0.46,
+    sunColor: 0xffb36b, sunIntensity: 2.2, hemiSky: 0xffd1a8, hemiGround: 0x6e4e3a, hemiIntensity: 0.65,
+    envIntensity: 0.75, fogColor: 0xdba984, exposure: 0.84, cloudOpacity: 0.68,
+    zenithHex: 0x4c546e, horizonHex: 0xe6ae82, cloudHex: 0xffe0be,
   },
   overcast: {
-    elevation: 50, azimuth: 150, turbidity: 16, rayleigh: 0.7, mieCoefficient: 0.025, mieDirectionalG: 0.65,
-    sunColor: 0xd8dee6, sunIntensity: 1.0, hemiSky: 0xbac4ce, hemiGround: 0x73706a, hemiIntensity: 1.15,
-    envIntensity: 0.85, fogColor: 0xb0b8bf, exposure: 0.76, cloudOpacity: 0.72,
+    elevation: 45, azimuth: 150, turbidity: 16, rayleigh: 0.6, mieCoefficient: 0.025, mieDirectionalG: 0.65,
+    sunColor: 0xd8dee6, sunIntensity: 1.0, hemiSky: 0xbac4ce, hemiGround: 0x73706a, hemiIntensity: 1.18,
+    envIntensity: 0.85, fogColor: 0xb0b8bf, exposure: 0.8, cloudOpacity: 0.86,
+    zenithHex: 0x5c6670, horizonHex: 0xc2c8cd, cloudHex: 0xe4e7ea,
   },
   evening: {
     elevation: 4, azimuth: 260, turbidity: 11, rayleigh: 3.8, mieCoefficient: 0.009, mieDirectionalG: 0.88,
-    sunColor: 0xff8c52, sunIntensity: 1.1, hemiSky: 0x6b7aa1, hemiGround: 0x3b2f2f, hemiIntensity: 0.55,
-    envIntensity: 0.55, fogColor: 0x686e82, exposure: 0.9, cloudOpacity: 0.38,
+    sunColor: 0xff8c52, sunIntensity: 1.1, hemiSky: 0x6b7aa1, hemiGround: 0x3b2f2f, hemiIntensity: 0.58,
+    envIntensity: 0.55, fogColor: 0x686e82, exposure: 0.92, cloudOpacity: 0.5,
+    zenithHex: 0x262e42, horizonHex: 0xb87b6a, cloudHex: 0xd9a08a,
   },
   night: {
     elevation: -6, azimuth: 270, turbidity: 4, rayleigh: 0.4, mieCoefficient: 0.002, mieDirectionalG: 0.7,
     sunColor: 0x8ea8d8, sunIntensity: 0.45, hemiSky: 0x22304a, hemiGround: 0x16141a, hemiIntensity: 0.48,
-    envIntensity: 0.38, fogColor: 0x141b28, exposure: 1.05, cloudOpacity: 0.16,
+    envIntensity: 0.38, fogColor: 0x141b28, exposure: 1.05, cloudOpacity: 0.2,
+    zenithHex: 0x0b101b, horizonHex: 0x1c2536, cloudHex: 0x3a465c,
   },
 };
 
 function createCloudDome(): THREE.Mesh<THREE.SphereGeometry, THREE.ShaderMaterial> {
-  const geo = new THREE.SphereGeometry(540, 28, 16);
+  const geo = new THREE.SphereGeometry(540, 32, 20);
   const mat = new THREE.ShaderMaterial({
     uniforms: {
-      uCloudColor: { value: new THREE.Color(0xffffff) },
-      uOpacity: { value: 0.42 },
+      uZenith: { value: new THREE.Color(0x4f5c68) },
+      uHorizon: { value: new THREE.Color(0xd6cfc6) },
+      uCloudColor: { value: new THREE.Color(0xf0ebe3) },
+      uSunDir: { value: new THREE.Vector3(-0.4, 0.4, -0.8) },
+      uOpacity: { value: 0.82 },
       uTime: { value: 0 },
     },
     vertexShader: /* glsl */ `
@@ -69,7 +72,10 @@ function createCloudDome(): THREE.Mesh<THREE.SphereGeometry, THREE.ShaderMateria
       }
     `,
     fragmentShader: /* glsl */ `
+      uniform vec3 uZenith;
+      uniform vec3 uHorizon;
       uniform vec3 uCloudColor;
+      uniform vec3 uSunDir;
       uniform float uOpacity;
       uniform float uTime;
       varying vec3 vDir;
@@ -77,26 +83,32 @@ function createCloudDome(): THREE.Mesh<THREE.SphereGeometry, THREE.ShaderMateria
       float noise(vec2 p) {
         vec2 i = floor(p); vec2 f = fract(p);
         f = f * f * (3.0 - 2.0 * f);
-        return mix(
-          mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
-          mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x),
-          f.y
-        );
+        return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
       }
       float fbm(vec2 p) {
-        float v = 0.0; float a = 0.5;
-        for (int i = 0; i < 4; i++) { v += a * noise(p); p *= 2.03; a *= 0.5; }
+        float v = 0.0; float a = 0.52;
+        for (int i = 0; i < 5; i++) { v += a * noise(p); p *= 2.07; a *= 0.5; }
         return v;
       }
       void main() {
-        if (vDir.y < 0.06) discard;
-        vec2 uv = (vDir.xz / (vDir.y + 0.16)) * 1.45 + vec2(uTime * 0.004, uTime * 0.0015);
-        float c = smoothstep(0.46, 0.78, fbm(uv));
-        float horizon = smoothstep(0.06, 0.34, vDir.y);
-        gl_FragColor = vec4(uCloudColor, c * horizon * uOpacity);
+        float h = clamp(vDir.y, 0.0, 1.0);
+        vec3 baseSky = mix(uHorizon, uZenith, pow(h, 0.55));
+        float sunGlow = pow(max(dot(normalize(vDir), normalize(uSunDir)), 0.0), 10.0);
+        baseSky += vec3(1.0, 0.94, 0.84) * sunGlow * 0.28;
+
+        if (vDir.y > 0.01) {
+          vec2 uv = (vDir.xz / (vDir.y + 0.19)) * 1.15 + vec2(uTime * 0.003, uTime * 0.0012);
+          float d1 = fbm(uv);
+          float d2 = fbm(uv * 2.1 + vec2(3.7, -1.9));
+          float density = smoothstep(0.34, 0.78, d1 * 0.72 + d2 * 0.28);
+          // Self-shadowed cloud bellies + warm sunlit tops
+          vec3 cloudCol = mix(uZenith * 0.92, uCloudColor, smoothstep(0.28, 0.76, d2));
+          float mask = smoothstep(0.01, 0.18, vDir.y);
+          baseSky = mix(baseSky, cloudCol, density * mask * uOpacity);
+        }
+        gl_FragColor = vec4(baseSky, 1.0);
       }
     `,
-    transparent: true,
     depthWrite: false,
     side: THREE.BackSide,
   });
@@ -118,11 +130,10 @@ export class EnvironmentManager {
     this.scene = scene;
     this.pmrem = new THREE.PMREMGenerator(renderer);
     this.pmrem.compileEquirectangularShader();
-
     this.sky = new Sky();
     this.sky.scale.setScalar(1200);
+    this.sky.visible = false; // Opaque procedural cloud dome is primary visible sky
     scene.add(this.sky);
-
     this.clouds = createCloudDome();
     scene.add(this.clouds);
   }
@@ -139,44 +150,32 @@ export class EnvironmentManager {
   public applyPreset(preset: EnvironmentPreset): EnvPresetParams {
     this.currentPreset = preset;
     const p = ENV_PRESETS[preset];
-
-    const u = this.sky.material.uniforms;
-    u.turbidity.value = p.turbidity;
-    u.rayleigh.value = p.rayleigh;
-    u.mieCoefficient.value = p.mieCoefficient;
-    u.mieDirectionalG.value = p.mieDirectionalG;
-
     const phi = THREE.MathUtils.degToRad(90 - Math.max(1, p.elevation));
     const theta = THREE.MathUtils.degToRad(p.azimuth);
     this.sunDir.setFromSphericalCoords(1, phi, theta);
-    u.sunPosition.value.copy(this.sunDir);
 
-    this.clouds.material.uniforms.uOpacity.value = p.cloudOpacity;
-    this.clouds.material.uniforms.uCloudColor.value.setHex(
-      preset === 'golden_hour' ? 0xffe0be : preset === 'evening' ? 0xd9a08a : preset === 'night' ? 0x45536b : 0xfafcff,
-    );
+    const cu = this.clouds.material.uniforms;
+    cu.uZenith.value.setHex(p.zenithHex);
+    cu.uHorizon.value.setHex(p.horizonHex);
+    cu.uCloudColor.value.setHex(p.cloudHex);
+    cu.uSunDir.value.copy(this.sunDir);
+    cu.uOpacity.value = p.cloudOpacity;
 
     let envRT = this.cache.get(preset);
     if (!envRT) {
       const envScene = new THREE.Scene();
-      const skyClone = new Sky();
-      skyClone.scale.setScalar(40);
-      const cu = skyClone.material.uniforms;
-      cu.turbidity.value = p.turbidity;
-      cu.rayleigh.value = p.rayleigh;
-      cu.mieCoefficient.value = p.mieCoefficient;
-      cu.mieDirectionalG.value = p.mieDirectionalG;
-      cu.sunPosition.value.copy(this.sunDir);
-      envScene.add(skyClone);
-      const cloudClone = createCloudDome();
-      cloudClone.scale.setScalar(0.06);
-      cloudClone.material.uniforms.uOpacity.value = p.cloudOpacity;
-      cloudClone.material.uniforms.uCloudColor.value.copy(this.clouds.material.uniforms.uCloudColor.value);
-      envScene.add(cloudClone);
-
-      envRT = this.pmrem.fromScene(envScene, 0.03);
-      skyClone.geometry.dispose(); skyClone.material.dispose();
-      cloudClone.geometry.dispose(); cloudClone.material.dispose();
+      const domeClone = createCloudDome();
+      domeClone.scale.setScalar(0.06);
+      const du = domeClone.material.uniforms;
+      du.uZenith.value.copy(cu.uZenith.value);
+      du.uHorizon.value.copy(cu.uHorizon.value);
+      du.uCloudColor.value.copy(cu.uCloudColor.value);
+      du.uSunDir.value.copy(this.sunDir);
+      du.uOpacity.value = p.cloudOpacity;
+      envScene.add(domeClone);
+      envRT = this.pmrem.fromScene(envScene, 0.02);
+      domeClone.geometry.dispose();
+      domeClone.material.dispose();
       this.cache.set(preset, envRT);
     }
 
@@ -190,8 +189,7 @@ export class EnvironmentManager {
 
   public dispose(): void {
     for (const rt of this.cache.values()) rt.dispose();
-    this.cache.clear();
-    this.pmrem.dispose();
+    this.cache.clear(); this.pmrem.dispose();
     this.sky.geometry.dispose(); this.sky.material.dispose(); this.sky.removeFromParent();
     this.clouds.geometry.dispose(); this.clouds.material.dispose(); this.clouds.removeFromParent();
   }

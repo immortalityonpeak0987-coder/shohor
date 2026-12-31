@@ -91,14 +91,15 @@ export function buildStreetProps(scene: THREE.Scene, physics: PhysicsWorld, tile
     physics.world.createCollider(physics.rapier.ColliderDesc.cuboid(hx, hy, hz).setTranslation(x, y, z).setRotation({ x: qTemp.x, y: qTemp.y, z: qTemp.z, w: qTemp.w }).setFriction(0.7), propsBody);
   };
   const addTree = (x: number, z: number, sc: number, seed: number): void => {
-    push(trunkMats, x, 1.8 * sc, z, hash(seed) * 6, sc, sc, sc);
-    push(crownMatsA, x, 4.15 * sc, z, hash(seed * 2.1) * 6, sc * 1.12, sc * 0.85, sc * 1.12);
-    // Kitbashed secondary foliage puffs for richer organic silhouette
-    const a1 = hash(seed * 3.7) * Math.PI * 2;
-    const a2 = a1 + 2.3;
-    push(crownMatsB, x + Math.cos(a1) * 1.05 * sc, 3.85 * sc, z + Math.sin(a1) * 1.05 * sc, a1, sc * 0.78, sc * 0.72, sc * 0.78);
-    push(crownMatsA, x + Math.cos(a2) * 0.9 * sc, 4.45 * sc, z + Math.sin(a2) * 0.9 * sc, a2, sc * 0.72, sc * 0.68, sc * 0.72);
-    addCylCol(x, 1.8 * sc, z, 1.8 * sc, 0.28 * sc);
+    const h = 5.4 * sc; push(trunkMats, x, h * 0.5, z, hash(seed) * 6, sc * 0.68, h / 3.6, sc * 0.68);
+    for (let f = 0; f < 7; f += 1) {
+      const ang = (f / 7) * Math.PI * 2 + hash(seed * 3.1) * 0.45;
+      dummy.position.set(x + Math.cos(ang) * 1.15 * sc, h + 0.05 * sc, z + Math.sin(ang) * 1.15 * sc);
+      dummy.rotation.set(0, Math.atan2(Math.cos(ang), Math.sin(ang)), 0); dummy.rotateX(0.36 + (f % 2) * 0.14);
+      dummy.scale.set(sc * 0.42, sc * 0.09, sc * 1.18); dummy.updateMatrix();
+      (f % 2 === 0 ? crownMatsA : crownMatsB).push(dummy.matrix.clone());
+    }
+    addCylCol(x, h * 0.5, z, h * 0.5, 0.2 * sc);
   };
 
   let seed = 1;
@@ -180,14 +181,16 @@ export function buildStreetProps(scene: THREE.Scene, physics: PhysicsWorld, tile
     push(awningMats[Math.floor(hash(i * 9.7) * awningMats.length) % awningMats.length], (ax + bx) * 0.5, 3.05, (az + bz) * 0.5, Math.atan2(bx - ax, bz - az), 0.9, 1, Math.min(len * 0.55, 5.5));
   }
 
-  const poleMat = new THREE.MeshStandardMaterial({ color: 0x262d34, roughness: 0.55, metalness: 0.6 });
-  addInstanced(scene, new THREE.CylinderGeometry(0.08, 0.13, 5.5, 6), poleMat, lampMats, false);
-  addInstanced(scene, new THREE.CylinderGeometry(0.19, 0.24, 0.7, 6), poleMat, lampBaseMats, false);
-  addInstanced(scene, new THREE.BoxGeometry(0.07, 0.08, 0.65), poleMat, lampArmMats, false);
-  addInstanced(scene, new THREE.SphereGeometry(0.22, 8, 6), new THREE.MeshStandardMaterial({ color: 0xfff3c4, emissive: 0xffd97d, emissiveIntensity: 0.6 }), globeMats);
-  addInstanced(scene, new THREE.CylinderGeometry(0.18, 0.28, 3.6, 7), new THREE.MeshStandardMaterial({ color: 0x5c4033, roughness: 0.95 }), trunkMats);
-  addInstanced(scene, new THREE.DodecahedronGeometry(1.9, 1), new THREE.MeshStandardMaterial({ color: 0x3b6a30, roughness: 0.92 }), crownMatsA, true);
-  addInstanced(scene, new THREE.DodecahedronGeometry(1.6, 1), new THREE.MeshStandardMaterial({ color: 0x4d7d3a, roughness: 0.9 }), crownMatsB, true);
+  const poleMat = new THREE.MeshStandardMaterial({ color: 0x9aa2aa, roughness: 0.35, metalness: 0.78 });
+  addInstanced(scene, new THREE.CylinderGeometry(0.065, 0.105, 5.8, 6), poleMat, lampMats, false);
+  addInstanced(scene, new THREE.CylinderGeometry(0.14, 0.18, 0.6, 6), poleMat, lampBaseMats, false);
+  addInstanced(scene, new THREE.BoxGeometry(0.07, 0.06, 0.95), poleMat, lampArmMats, false);
+  addInstanced(scene, new THREE.BoxGeometry(0.28, 0.08, 0.52), new THREE.MeshStandardMaterial({ color: 0xf4f4f0, emissive: 0xfff0d0, emissiveIntensity: 0.55 }), globeMats);
+  addInstanced(scene, new THREE.CylinderGeometry(0.14, 0.24, 3.6, 7), new THREE.MeshStandardMaterial({ color: 0x6b5646, roughness: 0.94 }), trunkMats);
+  const frondGeoA = new THREE.ConeGeometry(0.75, 2.25, 4); frondGeoA.rotateX(Math.PI * 0.5);
+  const frondGeoB = new THREE.ConeGeometry(0.7, 2.1, 4); frondGeoB.rotateX(Math.PI * 0.5);
+  addInstanced(scene, frondGeoA, new THREE.MeshStandardMaterial({ color: 0x354e28, roughness: 0.88, side: THREE.DoubleSide }), crownMatsA, true);
+  addInstanced(scene, frondGeoB, new THREE.MeshStandardMaterial({ color: 0x466235, roughness: 0.86, side: THREE.DoubleSide }), crownMatsB, true);
   addInstanced(scene, new THREE.BoxGeometry(1.15, 0.38, 1.15), new THREE.MeshStandardMaterial({ color: 0x8f8a80, roughness: 0.9 }), planterMats);
   addInstanced(scene, new THREE.BoxGeometry(1.5, 0.45, 0.5), new THREE.MeshStandardMaterial({ color: 0x6b4f3a, roughness: 0.85 }), benchMats);
   addInstanced(scene, new THREE.BoxGeometry(0.72, 1.24, 0.52), new THREE.MeshStandardMaterial({ color: 0x4b5563, roughness: 0.65, metalness: 0.45 }), utilBoxMats);

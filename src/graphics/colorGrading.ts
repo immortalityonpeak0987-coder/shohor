@@ -9,7 +9,7 @@ export interface ColorGradingParams {
 }
 
 export const COLOR_GRADING_PRESETS = {
-  daylight: { contrast: 1.07, saturation: 1.1, warmth: 0.025, tint: 0.0, lift: 0.0, gain: 1.04, vignette: 0.14 },
+  daylight: { contrast: 1.09, saturation: 0.94, warmth: 0.012, tint: 0.0, lift: 0.008, gain: 1.03, vignette: 0.14 },
   afternoon: { contrast: 1.09, saturation: 1.12, warmth: 0.06, tint: -0.008, lift: 0.0, gain: 1.04, vignette: 0.16 },
   golden_hour: { contrast: 1.12, saturation: 1.18, warmth: 0.105, tint: -0.012, lift: 0.006, gain: 1.05, vignette: 0.18 },
   overcast: { contrast: 1.0, saturation: 0.86, warmth: -0.028, tint: 0.006, lift: 0.012, gain: 0.99, vignette: 0.14 },
