@@ -30,7 +30,7 @@ export class MaterialLibrary {
   public readonly majorRoad: THREE.MeshPhysicalMaterial;
   public readonly minorRoad: THREE.MeshPhysicalMaterial;
   public readonly footway: THREE.MeshStandardMaterial;
-  public readonly sidewalk: THREE.MeshStandardMaterial;
+  public readonly sidewalk: THREE.MeshPhysicalMaterial;
   public readonly curb: THREE.MeshStandardMaterial;
   public readonly dashMarking: THREE.MeshPhysicalMaterial;
   public readonly doubleYellow: THREE.MeshPhysicalMaterial;
@@ -62,8 +62,8 @@ export class MaterialLibrary {
     this.taxiTrim = this.regMat(new THREE.MeshPhysicalMaterial({ color: t.trimColor, roughness: 0.52, metalness: 0.25, clearcoat: 0.55, clearcoatRoughness: 0.28 }));
     this.taxiTire = this.regMat(new THREE.MeshStandardMaterial({ color: t.tireColor, roughness: 0.9, metalness: 0.02 }));
     this.taxiHub = this.regMat(new THREE.MeshPhysicalMaterial({ color: t.hubColor, roughness: 0.22, metalness: 0.86, clearcoat: 1.0, clearcoatRoughness: 0.06 }));
-    this.taxiHeadlight = this.regMat(new THREE.MeshStandardMaterial({ color: t.headlightColor, emissive: t.headlightColor, emissiveIntensity: 0.9 }));
-    this.taxiTaillight = this.regMat(new THREE.MeshStandardMaterial({ color: t.taillightColor, emissive: t.taillightColor, emissiveIntensity: 0.7 }));
+    this.taxiHeadlight = this.regMat(new THREE.MeshStandardMaterial({ color: t.headlightColor, emissive: t.headlightColor, emissiveIntensity: 1.8 }));
+    this.taxiTaillight = this.regMat(new THREE.MeshStandardMaterial({ color: t.taillightColor, emissive: 0xff2828, emissiveIntensity: 1.65 }));
 
     const majorPuddle = createAsphaltPuddleMaps(m.majorRoadColor, sz, aniso, 0.52);
     this.regTex(majorPuddle.map, majorPuddle.normalMap, majorPuddle.roughnessMap, majorPuddle.clearcoatMap, majorPuddle.aoMap);
@@ -110,14 +110,17 @@ export class MaterialLibrary {
     const swMap = this.regTex(createSidewalkTexture());
     const swPbr = createSidewalkPbrMaps(Math.min(128, sz), aniso);
     this.regTex(swPbr.normalMap, swPbr.roughnessMap, swPbr.aoMap);
-    this.sidewalk = this.regMat(new THREE.MeshStandardMaterial({
+    this.sidewalk = this.regMat(new THREE.MeshPhysicalMaterial({
       map: swMap,
       normalMap: swPbr.normalMap,
-      normalScale: new THREE.Vector2(0.65, 0.65),
+      normalScale: new THREE.Vector2(0.5, 0.5),
       roughnessMap: swPbr.roughnessMap,
       aoMap: swPbr.aoMap,
-      aoMapIntensity: 0.95,
-      roughness: 1.0,
+      aoMapIntensity: 0.85,
+      clearcoat: 0.52,
+      clearcoatRoughness: 0.24,
+      envMapIntensity: 1.25,
+      roughness: 0.88,
     }));
 
     this.footway = this.regMat(new THREE.MeshStandardMaterial({ color: m.footwayColor, roughness: 0.94 }));

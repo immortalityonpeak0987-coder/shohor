@@ -160,6 +160,15 @@ export function buildRoads(scene: THREE.Scene, roads: readonly TileRoad[], mats:
                 pushQuad(dashP, dashU, sx0 + nx * (lo + dw), sz0 + nz * (lo + dw), sx0 + nx * (lo - dw), sz0 + nz * (lo - dw), sx1 + nx * (lo + dw), sz1 + nz * (lo + dw), sx1 + nx * (lo - dw), sz1 + nz * (lo - dw), m.markingY, 0, 1, 0, 1);
               }
             }
+            // Crisp white zebra crosswalk stripes near major road ends / intersections
+            if (len >= 22) {
+              const cz = 5.4;
+              for (let lat = -hw + 0.9; lat <= hw - 0.9; lat += 1.05) {
+                const wx0 = ax + ux * cz; const wz0 = az + uz * cz;
+                const wx1 = ax + ux * (cz + 2.4); const wz1 = az + uz * (cz + 2.4);
+                pushQuad(dashP, dashU, wx0 + nx * (lat + 0.24), wz0 + nz * (lat + 0.24), wx0 + nx * (lat - 0.24), wz0 + nz * (lat - 0.24), wx1 + nx * (lat + 0.24), wz1 + nz * (lat + 0.24), wx1 + nx * (lat - 0.24), wz1 + nz * (lat - 0.24), m.markingY + 0.002, 0, 1, 0, 1);
+              }
+            }
           }
         }
       }

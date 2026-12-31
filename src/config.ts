@@ -155,13 +155,13 @@ export const CONFIG = {
     minorSidewalkWidth: 1.4,
     parkY: 0.01,
     waterY: 0.015,
-    majorRoadColor: '#363638',
-    minorRoadColor: '#4a4744',
-    footwayColor: 0xa19480,
-    curbColor: 0xc2b49c,
-    markingColor: 0xeae2cf,
-    doubleYellowColor: 0xe3b132,
-    edgeMarkingColor: 0xd8cdb8,
+    majorRoadColor: '#4c4952',
+    minorRoadColor: '#58545c',
+    footwayColor: 0xb8a394,
+    curbColor: 0xd9cabd,
+    markingColor: 0xf4eee2,
+    doubleYellowColor: 0xf2b528,
+    edgeMarkingColor: 0xe6dcd0,
     parkColor: 0x4b7d38,
     waterColor: 0x3b7e8c,
     dashLength: 2.8,
@@ -169,24 +169,24 @@ export const CONFIG = {
     dashWidth: 0.14,
     edgeLineWidth: 0.12,
     buildingPalette: [
-      { wall: '#e2bd73', trim: '#b8904a', shutter: '#2a4a3a' }, // Heritage Kolkata ochre yellow
-      { wall: '#c97c63', trim: '#9c5440', shutter: '#2f3d36' }, // Terracotta red-clay
-      { wall: '#dfd3bc', trim: '#b8a88d', shutter: '#2e473c' }, // Warm colonial cream
-      { wall: '#b8c4a4', trim: '#8c9978', shutter: '#3b332b' }, // Colonial olive-sage
-      { wall: '#d6a47e', trim: '#a87854', shutter: '#38322c' }, // Faded sandstone/coral
-      { wall: '#cdc1ab', trim: '#a3957e', shutter: '#2f424a' }, // Vintage plaster
+      { wall: '#e8dcd2', trim: '#f7f1ea', shutter: '#4f4042' }, // Crisp sunlit ivory / cream
+      { wall: '#d98e7a', trim: '#f4e8df', shutter: '#3b333a' }, // Reference coral-salmon
+      { wall: '#c77c68', trim: '#efe3d8', shutter: '#362e35' }, // Warm terracotta
+      { wall: '#e0c0a8', trim: '#f7efe6', shutter: '#40383a' }, // Sunlit sandstone
+      { wall: '#f0e7de', trim: '#ffffff', shutter: '#42424d' }, // Coastal alabaster
+      { wall: '#9a939e', trim: '#dcd6dc', shutter: '#32303c' }, // Violet-slate tower
     ],
-    roofColor: '#8d877e',
-    corniceColor: '#cbc2b2',
-    tankColor: '#363a3e',
-    corniceOverhang: 0.22,
-    corniceHeight: 0.28,
+    roofColor: '#8d8284',
+    corniceColor: '#f2eae0',
+    tankColor: '#3e3d45',
+    corniceOverhang: 0.34,
+    corniceHeight: 0.3,
     facadeTileWidth: 12,
     facadeTileHeight: 12.8,
     roofTankChance: 0.55,
-    lampSpacing: 26,
-    treeSpacing: 34,
-    benchSpacing: 52,
-    awningColors: [0x2a5c4f, 0x8d3b32, 0x3b5875, 0x9c6b30] as readonly number[],
+    lampSpacing: 20,
+    treeSpacing: 14,
+    benchSpacing: 46,
+    awningColors: [0xd9d2cc, 0x3b4856, 0x9c4d42, 0x4b5c58] as readonly number[],
   },
 } as const;

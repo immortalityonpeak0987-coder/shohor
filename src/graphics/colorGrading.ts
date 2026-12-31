@@ -11,7 +11,7 @@ export interface ColorGradingParams {
 export const COLOR_GRADING_PRESETS = {
   daylight: { contrast: 1.08, saturation: 1.08, warmth: 0.048, tint: 0.0, lift: 0.006, gain: 1.03, vignette: 0.12 },
   afternoon: { contrast: 1.09, saturation: 1.12, warmth: 0.06, tint: -0.008, lift: 0.0, gain: 1.04, vignette: 0.16 },
-  golden_hour: { contrast: 1.13, saturation: 1.19, warmth: 0.125, tint: -0.01, lift: 0.008, gain: 1.06, vignette: 0.19 },
+  golden_hour: { contrast: 1.15, saturation: 1.14, warmth: 0.042, tint: -0.016, lift: 0.008, gain: 1.06, vignette: 0.18 },
   overcast: { contrast: 1.0, saturation: 0.86, warmth: -0.028, tint: 0.006, lift: 0.012, gain: 0.99, vignette: 0.14 },
   evening: { contrast: 1.11, saturation: 1.06, warmth: 0.03, tint: 0.018, lift: -0.006, gain: 1.02, vignette: 0.2 },
   night: { contrast: 1.14, saturation: 0.94, warmth: -0.075, tint: 0.012, lift: -0.012, gain: 1.06, vignette: 0.22 },
@@ -51,10 +51,13 @@ export const ColorGradingShader = {
       vec4 tex = texture2D(tDiffuse, vUv);
       vec3 c = max(tex.rgb, vec3(0.0));
 
-      // Subtle urban photography white balance
+      // Cool violet-slate shadow / warm coral-gold highlight split (photographic golden hour)
+      float lumaPre = dot(c, vec3(0.2126, 0.7152, 0.0722));
+      float shMask = 1.0 - smoothstep(0.08, 0.55, lumaPre);
+      c = mix(c, c * vec3(0.95, 0.93, 1.09), shMask * clamp(uWarmth * 6.0, 0.0, 0.45));
       c.r *= 1.0 + uWarmth;
       c.g *= 1.0 + uTint;
-      c.b *= 1.0 - uWarmth * 0.85;
+      c.b *= 1.0 - uWarmth * 0.55;
 
       // Lift/gain & S-curve contrast around linear mid-grey (0.18)
       c = c * uGain + vec3(uLift);

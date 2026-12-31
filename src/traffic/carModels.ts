@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeBufferGeometries } from '../map/merge';
 import { addRounded, applyCarKitbash, buildProfileShell } from './carKitbash';
 
 export type CarType = 'taxi' | 'alto' | 'suv' | 'thar' | 'mercedes';
@@ -52,9 +53,9 @@ export function createFleetMaterials(): FleetMaterials {
     alloy: new THREE.MeshPhysicalMaterial({ color: 0xbac3cc, roughness: 0.24, metalness: 0.84, clearcoat: 1.0, clearcoatRoughness: 0.08, envMapIntensity: 1.35 }),
     trim: new THREE.MeshPhysicalMaterial({ color: 0x1c1f24, roughness: 0.52, metalness: 0.12, clearcoat: 0.5, clearcoatRoughness: 0.26 }),
     tire: new THREE.MeshStandardMaterial({ color: 0x161719, roughness: 0.92 }),
-    head: new THREE.MeshStandardMaterial({ color: 0xfff8dc, emissive: 0xffefb8, emissiveIntensity: 0.9 }),
-    tail: new THREE.MeshStandardMaterial({ color: 0xd62828, emissive: 0xd62828, emissiveIntensity: 0.78 }),
-    amber: new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xd97706, emissiveIntensity: 0.65 }),
+    head: new THREE.MeshStandardMaterial({ color: 0xfff8dc, emissive: 0xffe4a8, emissiveIntensity: 1.85 }),
+    tail: new THREE.MeshStandardMaterial({ color: 0xd62828, emissive: 0xff2e2e, emissiveIntensity: 1.65 }),
+    amber: new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xff9f1c, emissiveIntensity: 1.15 }),
     sign: new THREE.MeshPhysicalMaterial({ color: 0xfff2c2, emissive: 0xffe699, emissiveIntensity: 0.38, roughness: 0.25, clearcoat: 0.9, clearcoatRoughness: 0.08 }),
   };
 }
@@ -70,12 +71,36 @@ function addWheels(root: THREE.Group, m: FleetMaterials, trackX: number, fz: num
   }
 }
 
+/** Merges static child meshes sharing the same material to slash draw calls 6x. */
+function compactCarByMaterial(root: THREE.Group): void {
+  root.updateMatrixWorld(true);
+  const buckets = new Map<THREE.Material, { geos: THREE.BufferGeometry[]; cast: boolean; order: number }>();
+  const remove: THREE.Mesh[] = [];
+  root.traverse((obj) => {
+    if (!(obj instanceof THREE.Mesh) || Array.isArray(obj.material)) return;
+    const g = obj.geometry.clone(); g.applyMatrix4(obj.matrixWorld);
+    const mat = obj.material;
+    let b = buckets.get(mat);
+    if (!b) { b = { geos: [], cast: false, order: obj.renderOrder }; buckets.set(mat, b); }
+    b.geos.push(g); b.cast = b.cast || obj.castShadow; b.order = Math.max(b.order, obj.renderOrder);
+    remove.push(obj);
+  });
+  for (const m of remove) m.removeFromParent();
+  for (const [mat, b] of buckets) {
+    const merged = mergeBufferGeometries(b.geos);
+    if (!merged) continue;
+    const mesh = new THREE.Mesh(merged, mat);
+    mesh.castShadow = b.cast; mesh.receiveShadow = true; mesh.renderOrder = b.order;
+    root.add(mesh);
+  }
+}
+
 /** Lower-body sculpted clearcoat cars with open pillar cabin, rear glass & seated RHD drivers (+Z forward). */
 export function buildCarModel(type: CarType, colorHex: number, m: FleetMaterials, seedIdx = 0): THREE.Group {
   const root = new THREE.Group();
   const paint = new THREE.MeshPhysicalMaterial({
-    color: colorHex, roughness: 0.22, metalness: type === 'mercedes' ? 0.48 : 0.16,
-    clearcoat: 1.0, clearcoatRoughness: 0.05, reflectivity: 1.0, envMapIntensity: 1.45,
+    color: colorHex, roughness: 0.16, metalness: type === 'mercedes' ? 0.56 : 0.24,
+    clearcoat: 1.0, clearcoatRoughness: 0.035, reflectivity: 1.0, envMapIntensity: 1.9,
   });
 
   if (type === 'alto') {
@@ -153,5 +178,6 @@ export function buildCarModel(type: CarType, colorHex: number, m: FleetMaterials
     }, paint, m, seedIdx);
     addWheels(root, m, 0.78, 1.26, -1.24, 0.33, 0.21);
   }
+  compactCarByMaterial(root);
   return root;
 }

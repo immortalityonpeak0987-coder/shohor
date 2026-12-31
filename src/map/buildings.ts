@@ -124,18 +124,22 @@ export function buildBuildings(
     const bIdx = Math.floor(hash(i * 11.3 + b.height) * palette.length) % palette.length;
     splitWallAndRoof(geo, wallBuckets[bIdx], roofGeoms, colliderVerts);
 
-    // Subtle roof parapet rim on larger buildings (visual only, non-colliding)
+    // Real 3D projecting roof cornice + white Art-Deco floor balcony bands (zero extra draw calls!)
     if (b.height >= 6.0 && b.outer.length <= 16) {
-      const rim = new THREE.ExtrudeGeometry(shape, {
-        depth: m.corniceHeight,
-        bevelEnabled: true,
-        bevelThickness: 0.08,
-        bevelSize: m.corniceOverhang,
-        bevelSegments: 1,
+      const bandGeo = new THREE.ExtrudeGeometry(shape, {
+        depth: m.corniceHeight, bevelEnabled: true, bevelThickness: 0.06, bevelSize: m.corniceOverhang, bevelSegments: 1,
       });
-      rim.rotateX(-Math.PI / 2);
-      rim.translate(0, b.height - m.corniceHeight * 0.4, 0);
-      corniceGeoms.push(rim);
+      bandGeo.rotateX(-Math.PI / 2);
+      const topBand = bandGeo.clone();
+      topBand.translate(0, b.height - m.corniceHeight * 0.4, 0);
+      corniceGeoms.push(topBand);
+      const floors = Math.min(6, Math.floor((b.height - 2.2) / 3.2));
+      for (let fl = 1; fl <= floors; fl += 1) {
+        const ledge = bandGeo.clone();
+        ledge.translate(0, fl * 3.2 - 0.1, 0);
+        corniceGeoms.push(ledge);
+      }
+      bandGeo.dispose();
     }
 
     // Rooftop water tank (classic Kolkata skyline silhouette)

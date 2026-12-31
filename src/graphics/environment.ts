@@ -28,10 +28,10 @@ export const ENV_PRESETS: Record<EnvironmentPreset, EnvPresetParams> = {
     zenithHex: 0x5c7288, horizonHex: 0xe3d4c0, cloudHex: 0xfff2e0,
   },
   golden_hour: {
-    elevation: 11, azimuth: 235, turbidity: 10.5, rayleigh: 3.4, mieCoefficient: 0.009, mieDirectionalG: 0.88,
-    sunColor: 0xffa654, sunIntensity: 2.65, hemiSky: 0xffc796, hemiGround: 0x70503b, hemiIntensity: 0.72,
-    envIntensity: 0.84, fogColor: 0xe8b282, exposure: 0.9, cloudOpacity: 0.66,
-    zenithHex: 0x3b4d70, horizonHex: 0xf2a96b, cloudHex: 0xffdfb0,
+    elevation: 7.5, azimuth: 204, turbidity: 11, rayleigh: 3.6, mieCoefficient: 0.011, mieDirectionalG: 0.9,
+    sunColor: 0xffa65e, sunIntensity: 3.15, hemiSky: 0xaab0cc, hemiGround: 0x624c54, hemiIntensity: 0.88,
+    envIntensity: 1.05, fogColor: 0xd49f96, exposure: 0.96, cloudOpacity: 0.68,
+    zenithHex: 0x525670, horizonHex: 0xf49d72, cloudHex: 0xffdfc4,
   },
   overcast: {
     elevation: 45, azimuth: 150, turbidity: 16, rayleigh: 0.6, mieCoefficient: 0.025, mieDirectionalG: 0.65,
@@ -92,19 +92,16 @@ function createCloudDome(): THREE.Mesh<THREE.SphereGeometry, THREE.ShaderMateria
       }
       void main() {
         float h = clamp(vDir.y, 0.0, 1.0);
-        vec3 baseSky = mix(uHorizon, uZenith, pow(h, 0.55));
-        float sunGlow = pow(max(dot(normalize(vDir), normalize(uSunDir)), 0.0), 10.0);
-        baseSky += mix(vec3(1.0, 0.94, 0.84), uHorizon * 1.18, 0.45) * sunGlow * 0.42;
-
+        vec3 baseSky = mix(uHorizon, uZenith, pow(h, 0.52));
+        float sunDot = max(dot(normalize(vDir), normalize(uSunDir)), 0.0);
+        baseSky += mix(vec3(1.0, 0.78, 0.56), uHorizon * 1.15, 0.45) * pow(sunDot, 4.5) * 0.58;
+        baseSky += vec3(1.0, 0.92, 0.76) * pow(sunDot, 48.0) * 1.25 + vec3(2.8, 2.35, 1.75) * smoothstep(0.9965, 0.9992, sunDot);
         if (vDir.y > 0.01) {
-          vec2 uv = (vDir.xz / (vDir.y + 0.19)) * 1.15 + vec2(uTime * 0.003, uTime * 0.0012);
-          float d1 = fbm(uv);
-          float d2 = fbm(uv * 2.1 + vec2(3.7, -1.9));
-          float density = smoothstep(0.34, 0.78, d1 * 0.72 + d2 * 0.28);
-          // Self-shadowed cloud bellies + warm sunlit tops
-          vec3 cloudCol = mix(uZenith * 0.92, uCloudColor, smoothstep(0.28, 0.76, d2));
-          float mask = smoothstep(0.01, 0.18, vDir.y);
-          baseSky = mix(baseSky, cloudCol, density * mask * uOpacity);
+          vec2 uv = (vDir.xz / (vDir.y + 0.17)) * 1.18 + vec2(uTime * 0.003, uTime * 0.0012);
+          float d1 = fbm(uv); float d2 = fbm(uv * 2.1 + vec2(3.7, -1.9));
+          vec3 belly = mix(uZenith * 0.88, vec3(0.56, 0.44, 0.52), 0.35);
+          vec3 rim = mix(uCloudColor, vec3(1.0, 0.82, 0.62), pow(sunDot, 2.5) * 0.65);
+          baseSky = mix(baseSky, mix(belly, rim, smoothstep(0.24, 0.76, d2)), smoothstep(0.32, 0.78, d1 * 0.7 + d2 * 0.3) * smoothstep(0.01, 0.16, vDir.y) * uOpacity);
         }
         gl_FragColor = vec4(baseSky, 1.0);
       }

@@ -78,26 +78,26 @@ export function createAsphaltPuddleMaps(
       const u = x / size;
       const tireWear = (Math.exp(-((u - 0.28) ** 2) / 0.012) + Math.exp(-((u - 0.72) ** 2) / 0.012)) * 0.08;
       const wetVal = n + tireWear;
-      const damp = smoothstep(wetThreshold - 0.14, wetThreshold + 0.01, wetVal);
-      const puddle = smoothstep(wetThreshold - 0.01, wetThreshold + 0.08, wetVal);
+      const damp = smoothstep(wetThreshold - 0.14, wetThreshold + 0.02, wetVal);
+      const puddle = smoothstep(wetThreshold, wetThreshold + 0.1, wetVal);
 
-      // Darken damp asphalt & give standing puddles deep slate-blue mirror depth
-      const darkMul = 1.0 - damp * 0.36 - puddle * 0.16;
-      const speck = (fine - 0.5) * 20 * (1 - puddle * 0.9);
+      // Sleek charcoal-slate sunset asphalt (subtle glistening moisture, zero muddy black blotches)
+      const darkMul = 1.0 - damp * 0.18 - puddle * 0.1;
+      const speck = (fine - 0.5) * 14 * (1 - puddle * 0.88);
       aImg.data[p] = Math.min(255, Math.max(0, Math.round(br * darkMul + speck)));
-      aImg.data[p + 1] = Math.min(255, Math.max(0, Math.round(bg * darkMul + speck + puddle * 4)));
-      aImg.data[p + 2] = Math.min(255, Math.max(0, Math.round(bb * darkMul + speck + puddle * 10)));
+      aImg.data[p + 1] = Math.min(255, Math.max(0, Math.round(bg * darkMul + speck + puddle * 6)));
+      aImg.data[p + 2] = Math.min(255, Math.max(0, Math.round(bb * darkMul + speck + puddle * 14)));
       aImg.data[p + 3] = 255;
 
-      // Dry aggregate is gritty & rough; puddles are mirror-flat with max clearcoat
-      const dryH = fine * 0.5 + tileableNoise(x, y, size, 16) * 0.5;
-      h[i] = dryH * (1 - puddle * 0.96) + 0.5 * puddle * 0.96;
+      // Dry aggregate is tactile; puddles are smooth sunset-sky mirrors
+      const dryH = fine * 0.45 + tileableNoise(x, y, size, 16) * 0.55;
+      h[i] = dryH * (1 - puddle * 0.94) + 0.5 * puddle * 0.94;
 
-      const rough = Math.round((0.92 * (1 - damp) + 0.38 * damp * (1 - puddle) + 0.03 * puddle + (fine - 0.5) * 0.08 * (1 - puddle)) * 255);
-      const rv = Math.min(255, Math.max(4, rough));
+      const rough = Math.round((0.78 * (1 - damp) + 0.34 * damp * (1 - puddle) + 0.04 * puddle + (fine - 0.5) * 0.06 * (1 - puddle)) * 255);
+      const rv = Math.min(255, Math.max(6, rough));
       rImg.data[p] = rv; rImg.data[p + 1] = rv; rImg.data[p + 2] = rv; rImg.data[p + 3] = 255;
 
-      const coat = Math.min(255, Math.max(0, Math.round((0.03 + damp * 0.38 + puddle * 0.59) * 255)));
+      const coat = Math.min(255, Math.max(0, Math.round((0.12 + damp * 0.32 + puddle * 0.56) * 255)));
       cImg.data[p] = coat; cImg.data[p + 1] = coat; cImg.data[p + 2] = coat; cImg.data[p + 3] = 255;
 
       const ao = Math.min(255, Math.max(0, Math.round((0.76 + dryH * 0.24 * (1 - puddle) + 0.22 * puddle) * 255)));

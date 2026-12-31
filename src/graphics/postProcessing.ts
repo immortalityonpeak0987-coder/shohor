@@ -4,6 +4,7 @@ import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { BokehPass } from 'three/examples/jsm/postprocessing/BokehPass.js';
 import { COLOR_GRADING_PRESETS, ColorGradingShader } from './colorGrading';
 import type { EnvironmentPreset, GraphicsSettings } from './settings';
@@ -12,6 +13,7 @@ export class PostProcessingManager {
   private readonly renderer: THREE.WebGLRenderer;
   private readonly composer: EffectComposer;
   private readonly gtaoPass: GTAOPass;
+  private readonly bloomPass: UnrealBloomPass;
   private readonly bokehPass: BokehPass;
   private readonly gradePass: ShaderPass;
   private readonly outputPass: OutputPass;
@@ -44,6 +46,11 @@ export class PostProcessingManager {
     this.gtaoPass.enabled = settings.enableAoPass;
     this.composer.addPass(this.gtaoPass);
 
+    // Subtle sunset sun/lamp/clearcoat bloom halation (high threshold preserves sharp textures)
+    this.bloomPass = new UnrealBloomPass(new THREE.Vector2(Math.floor(w * 0.5), Math.floor(h * 0.5)), 0.34, 0.65, 0.88);
+    this.bloomPass.enabled = settings.postProcessing;
+    this.composer.addPass(this.bloomPass);
+
     this.bokehPass = new BokehPass(scene, camera, {
       focus: 6.5,
       aperture: 0.00014,
@@ -66,6 +73,7 @@ export class PostProcessingManager {
   public applySettings(settings: GraphicsSettings): void {
     this.enabled = settings.postProcessing;
     this.gtaoPass.enabled = settings.postProcessing && settings.enableAoPass;
+    this.bloomPass.enabled = settings.postProcessing;
     this.bokehPass.enabled = settings.postProcessing && (this.dofCinematic || settings.enableDof);
     this.composer.setPixelRatio(Math.min(window.devicePixelRatio, settings.maxPixelRatio));
     this.composer.setSize(window.innerWidth, window.innerHeight);
@@ -106,6 +114,7 @@ export class PostProcessingManager {
     const h = window.innerHeight;
     this.composer.setSize(w, h);
     this.gtaoPass.setSize(Math.max(1, Math.floor(w * 0.5)), Math.max(1, Math.floor(h * 0.5)));
+    this.bloomPass.setSize(Math.max(1, Math.floor(w * 0.5)), Math.max(1, Math.floor(h * 0.5)));
   }
 
   public render(scene: THREE.Scene, camera: THREE.PerspectiveCamera): void {
@@ -118,6 +127,7 @@ export class PostProcessingManager {
 
   public dispose(): void {
     this.gtaoPass.dispose();
+    this.bloomPass.dispose();
     this.bokehPass.dispose();
     this.outputPass.dispose();
     this.composer.dispose();

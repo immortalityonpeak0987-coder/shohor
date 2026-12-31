@@ -55,13 +55,15 @@ export function createSidewalkTexture(): THREE.CanvasTexture {
   ctx.fillStyle = '#9c907b';
   ctx.fillRect(0, 0, size, size);
 
-  // Warm weathered Kolkata paving slabs (no snowy grey!)
+  // Warm sunlit peach-slate coastal paving slabs (matches reference sidewalk sheen)
+  ctx.fillStyle = '#c4ada4';
+  ctx.fillRect(0, 0, size, size);
   const cells = 4;
   const step = size / cells;
   for (let r = 0; r < cells; r += 1) {
     for (let c = 0; c < cells; c += 1) {
-      const shade = Math.floor((hash(r * 13 + c * 7) - 0.5) * 18);
-      ctx.fillStyle = `rgb(${164 + shade},${150 + shade},${128 + shade})`;
+      const shade = Math.floor((hash(r * 13 + c * 7) - 0.5) * 14);
+      ctx.fillStyle = `rgb(${202 + shade},${180 + shade},${172 + shade})`;
       ctx.fillRect(c * step + 1, r * step + 1, step - 2, step - 2);
     }
   }
@@ -106,7 +108,7 @@ export function createFacadeTexture(wallHex: string, trimHex: string, shutterHex
     ctx.fillRect(x, y, w, 2 + hash(i * 2.1) * 6);
   }
 
-  // 4 floors x 3 bays (matches facadeTileWidth=12m, facadeTileHeight=12.8m => 3.2m/floor)
+  // 4 floors x 3 bays: crisp white balcony slabs, recessed loggias & warm sunset window reflections
   const floors = 4;
   const bays = 3;
   const floorH = size / floors;
@@ -114,44 +116,37 @@ export function createFacadeTexture(wallHex: string, trimHex: string, shutterHex
 
   for (let f = 0; f < floors; f += 1) {
     const fy = f * floorH;
-    // Floor cornice / ledge band
+    // Deep recessed balcony shadow band + crisp white Art-Deco floor slab
+    ctx.fillStyle = 'rgba(38,28,36,0.28)';
+    ctx.fillRect(0, fy + 6, size, 10);
     ctx.fillStyle = trimHex;
-    ctx.fillRect(0, fy, size, 5);
-    ctx.fillStyle = 'rgba(0,0,0,0.16)';
-    ctx.fillRect(0, fy + 5, size, 3);
+    ctx.fillRect(0, fy, size, 7);
 
     for (let b = 0; b < bays; b += 1) {
       const bx = b * bayW;
-      const winW = 28;
+      const winW = 46;
       const winH = 38;
       const wx = bx + (bayW - winW) * 0.5;
       const wy = fy + 16;
 
-      // Subtle balcony / sill shadow below upper-floor windows
-      if (f < floors - 1) {
-        ctx.fillStyle = 'rgba(0,0,0,0.22)';
-        ctx.fillRect(wx - 8, wy + winH + 2, winW + 16, 4);
-        ctx.fillStyle = trimHex;
-        ctx.fillRect(wx - 9, wy + winH - 2, winW + 18, 4);
-      }
-
-      // Recessed dark window glass
-      ctx.fillStyle = '#222b35';
-      ctx.fillRect(wx, wy, winW, winH);
-      // Warm glass reflection highlight
-      ctx.fillStyle = 'rgba(195,215,235,0.22)';
-      ctx.fillRect(wx + 2, wy + 2, winW * 0.45, winH * 0.4);
-
-      // Louvered Kolkata colonial shutters
+      // Deep shaded loggia recess behind glass (subtle building shutter hue)
       ctx.fillStyle = shutterHex;
-      ctx.fillRect(wx - 9, wy, 8, winH);
-      ctx.fillRect(wx + winW + 1, wy, 8, winH);
-      ctx.fillStyle = 'rgba(0,0,0,0.28)';
-      for (let sy = wy + 4; sy < wy + winH - 2; sy += 5) {
-        ctx.fillRect(wx - 8, sy, 6, 1.5);
-        ctx.fillRect(wx + winW + 2, sy, 6, 1.5);
-      }
-      // Window frame & mullions
+      ctx.fillRect(wx - 4, wy - 2, winW + 8, winH + 4);
+      ctx.fillStyle = 'rgba(20,16,24,0.48)';
+      ctx.fillRect(wx - 4, wy - 2, winW + 8, winH + 4);
+
+      // Dark tinted glass with warm sunset sky reflection or lit amber interior
+      const lit = hash(f * 17.3 + b * 7.1 + wallHex.charCodeAt(1)) > 0.72;
+      ctx.fillStyle = lit ? '#b87d4e' : '#353948';
+      ctx.fillRect(wx, wy, winW, winH);
+      ctx.fillStyle = lit ? 'rgba(255,220,165,0.45)' : 'rgba(244,176,138,0.28)';
+      ctx.fillRect(wx + 2, wy + 2, winW * 0.52, winH * 0.42);
+
+      // Crisp horizontal balcony parapet railing + white mullions
+      ctx.fillStyle = trimHex;
+      ctx.fillRect(wx - 6, wy + winH - 7, winW + 12, 9);
+      ctx.fillStyle = 'rgba(40,32,42,0.18)';
+      ctx.fillRect(wx - 6, wy + winH + 2, winW + 12, 3);
       ctx.strokeStyle = trimHex;
       ctx.lineWidth = 2;
       ctx.strokeRect(wx, wy, winW, winH);
