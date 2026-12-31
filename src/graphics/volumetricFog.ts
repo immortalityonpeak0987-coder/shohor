@@ -4,7 +4,7 @@ import type { EnvironmentPreset } from './settings';
 const FOG_DENSITY: Record<EnvironmentPreset, number> = {
   daylight: 0.0018,
   afternoon: 0.0022,
-  golden_hour: 0.0027,
+  golden_hour: 0.0023,
   overcast: 0.0032,
   evening: 0.003,
   night: 0.0034,
@@ -69,7 +69,7 @@ export class VolumetricFog {
       this.scene.fog = new THREE.FogExp2(colorHex, density);
     }
     this.material.uniforms.uColor.value.setHex(colorHex);
-    this.material.uniforms.uOpacity.value = preset === 'night' ? 0.18 : 0.26;
+    this.material.uniforms.uOpacity.value = preset === 'night' ? 0.18 : preset === 'golden_hour' ? 0.32 : 0.26;
   }
 
   public follow(x: number, z: number): void {

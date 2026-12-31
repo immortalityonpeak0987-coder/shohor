@@ -47,7 +47,7 @@ export class GraphicsPipeline {
     this.post = new PostProcessingManager(renderer, scene, camera, s);
     this.particles = new ParticleSystem(scene, 0);
 
-    this.setEnvironmentPreset('daylight');
+    this.setEnvironmentPreset('golden_hour');
     this.lighting.applyGraphicsSettings(s);
     this.fog.setEnabled(s.volumetricFog);
 

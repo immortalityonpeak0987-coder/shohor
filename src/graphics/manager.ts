@@ -16,7 +16,7 @@ export class GraphicsEngine {
   private readonly caps: HardwareCaps;
   private readonly listeners: PresetListener[] = [];
   private settings: GraphicsSettings;
-  private envPreset: EnvironmentPreset = 'daylight';
+  private envPreset: EnvironmentPreset = 'golden_hour';
 
   constructor(renderer: THREE.WebGLRenderer, initialPreset: GraphicsPreset = 'ultra') {
     this.caps = detectHardwareCaps(renderer.getContext(), renderer.capabilities.getMaxAnisotropy());

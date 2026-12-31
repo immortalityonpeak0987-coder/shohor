@@ -28,10 +28,10 @@ export const ENV_PRESETS: Record<EnvironmentPreset, EnvPresetParams> = {
     zenithHex: 0x5c7288, horizonHex: 0xe3d4c0, cloudHex: 0xfff2e0,
   },
   golden_hour: {
-    elevation: 10, azimuth: 252, turbidity: 10, rayleigh: 3.2, mieCoefficient: 0.008, mieDirectionalG: 0.86,
-    sunColor: 0xffb36b, sunIntensity: 2.2, hemiSky: 0xffd1a8, hemiGround: 0x6e4e3a, hemiIntensity: 0.65,
-    envIntensity: 0.75, fogColor: 0xdba984, exposure: 0.84, cloudOpacity: 0.68,
-    zenithHex: 0x4c546e, horizonHex: 0xe6ae82, cloudHex: 0xffe0be,
+    elevation: 11, azimuth: 235, turbidity: 10.5, rayleigh: 3.4, mieCoefficient: 0.009, mieDirectionalG: 0.88,
+    sunColor: 0xffa654, sunIntensity: 2.65, hemiSky: 0xffc796, hemiGround: 0x70503b, hemiIntensity: 0.72,
+    envIntensity: 0.84, fogColor: 0xe8b282, exposure: 0.9, cloudOpacity: 0.66,
+    zenithHex: 0x3b4d70, horizonHex: 0xf2a96b, cloudHex: 0xffdfb0,
   },
   overcast: {
     elevation: 45, azimuth: 150, turbidity: 16, rayleigh: 0.6, mieCoefficient: 0.025, mieDirectionalG: 0.65,
@@ -94,7 +94,7 @@ function createCloudDome(): THREE.Mesh<THREE.SphereGeometry, THREE.ShaderMateria
         float h = clamp(vDir.y, 0.0, 1.0);
         vec3 baseSky = mix(uHorizon, uZenith, pow(h, 0.55));
         float sunGlow = pow(max(dot(normalize(vDir), normalize(uSunDir)), 0.0), 10.0);
-        baseSky += vec3(1.0, 0.94, 0.84) * sunGlow * 0.28;
+        baseSky += mix(vec3(1.0, 0.94, 0.84), uHorizon * 1.18, 0.45) * sunGlow * 0.42;
 
         if (vDir.y > 0.01) {
           vec2 uv = (vDir.xz / (vDir.y + 0.19)) * 1.15 + vec2(uTime * 0.003, uTime * 0.0012);
@@ -123,7 +123,7 @@ export class EnvironmentManager {
   private readonly pmrem: THREE.PMREMGenerator;
   private readonly cache = new Map<EnvironmentPreset, THREE.WebGLRenderTarget>();
   private readonly sunDir = new THREE.Vector3();
-  private currentPreset: EnvironmentPreset = 'daylight';
+  private currentPreset: EnvironmentPreset = 'golden_hour';
 
   constructor(renderer: THREE.WebGLRenderer, scene: THREE.Scene) {
     this.renderer = renderer;
