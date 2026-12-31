@@ -4,6 +4,7 @@ import type { MaterialLibrary } from '../graphics/materials';
 import type { PhysicsWorld } from '../world/physics';
 import { buildBuildingContactAO } from './buildingAO';
 import { buildBuildings } from './buildings';
+import { buildKitbashDetails } from './kitbash';
 import { buildStreetProps } from './props';
 import { buildFlatPolygons, buildRoads } from './roads';
 import type { TileData } from './types';
@@ -41,7 +42,8 @@ export async function loadMapTile(
   buildRoads(scene, tile.roads, mats);
   buildBuildings(scene, physics, tile.buildings, mats);
   buildBuildingContactAO(scene, tile.buildings);
-  buildStreetProps(scene, tile);
+  buildKitbashDetails(scene, physics, tile.buildings);
+  buildStreetProps(scene, physics, tile);
 
   return tile;
 }
