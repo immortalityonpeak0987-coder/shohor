@@ -1,7 +1,10 @@
+import RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
 import { CONFIG } from '../config';
 import { isMajorRoad, ROAD_WIDTH_MAP } from '../map/roads';
 import type { TileRoad } from '../map/types';
+import type { PhysicsWorld } from '../world/physics';
+import { buildCarModel, CAR_SPECS, createFleetMaterials, type CarType } from './carModels';
 
 interface TrafficLane {
   readonly ax: number; readonly az: number;
@@ -12,6 +15,10 @@ interface TrafficLane {
 }
 
 interface TrafficCar {
+  readonly mesh: THREE.Group;
+  readonly body: RAPIER.RigidBody;
+  readonly halfH: number;
+  readonly halfL: number;
   laneIdx: number;
   dist: number;
   dir: number;
@@ -19,12 +26,12 @@ interface TrafficCar {
   maxSpeed: number;
   x: number;
   z: number;
+  yaw: number;
 }
 
-// Kolkata traffic palette: plenty of iconic yellow taxis + everyday Indian cars
-const CAR_COLORS = [
-  0xf2b000, 0xf2b000, 0xf2b000, 0xf2b000,
-  0xeaeef2, 0x9aa4ae, 0x9e322f, 0x2e4d6b, 0x2f353b, 0x4b7568,
+// Authentic Kolkata traffic mix: Ambassador taxis + Alto + SUV + Thar + Mercedes
+const FLEET_ORDER: readonly CarType[] = [
+  'taxi', 'alto', 'suv', 'taxi', 'mercedes', 'thar', 'alto', 'taxi', 'suv', 'mercedes',
 ];
 
 function hash(n: number): number {
@@ -33,25 +40,22 @@ function hash(n: number): number {
 }
 
 /**
- * Lightweight instanced left-hand Kolkata traffic path system following OSM roads.
- * Zero allocations inside update(), 4 draw calls total.
+ * Solid multi-model Kolkata traffic system (Taxi, Alto, SUV, Thar, Mercedes).
+ * Every car owns a kinematic Rapier cuboid collider matching its archetype dimensions.
  */
 export class TrafficSystem {
   private readonly lanes: TrafficLane[] = [];
   private readonly cars: TrafficCar[] = [];
-  private readonly bodyMesh: THREE.InstancedMesh;
-  private readonly cabinMesh: THREE.InstancedMesh;
-  private readonly wheelMesh: THREE.InstancedMesh;
-  private readonly lightMesh: THREE.InstancedMesh;
-  private readonly dummy = new THREE.Object3D();
-  private readonly count: number;
+  private readonly quat = new THREE.Quaternion();
+  private readonly yAxis = new THREE.Vector3(0, 1, 0);
 
   constructor(
     scene: THREE.Scene,
+    physics: PhysicsWorld,
     roads: readonly TileRoad[],
     spawnX: number,
     spawnZ: number,
-    maxCars = 26,
+    maxCars = 24,
   ) {
     const m = CONFIG.map;
     for (const r of roads) {
@@ -60,124 +64,109 @@ export class TrafficSystem {
       if (hw < 3.4) continue;
       const laneOffset = hw * 0.52;
       for (let i = 0; i < r.pts.length - 1; i += 1) {
-        const [ax, az] = r.pts[i];
-        const [bx, bz] = r.pts[i + 1];
-        const dx = bx - ax; const dz = bz - az;
-        const len = Math.hypot(dx, dz);
-        if (len < 18) continue;
+        const [ax, az] = r.pts[i]; const [bx, bz] = r.pts[i + 1];
+        const dx = bx - ax; const dz = bz - az; const len = Math.hypot(dx, dz);
+        if (len < 22) continue;
         this.lanes.push({ ax, az, ux: dx / len, uz: dz / len, nx: -dz / len, nz: dx / len, len, laneOffset });
       }
     }
 
-    // Sort lanes by proximity to spawn so Park Street feels lively right away!
-    this.lanes.sort((a, b) => {
-      const da = (a.ax - spawnX) ** 2 + (a.az - spawnZ) ** 2;
-      const db = (b.ax - spawnX) ** 2 + (b.az - spawnZ) ** 2;
-      return da - db;
-    });
+    // Prioritize lanes closest to Park Street spawn so all 5 car types appear right away
+    this.lanes.sort((a, b) => ((a.ax - spawnX) ** 2 + (a.az - spawnZ) ** 2) - ((b.ax - spawnX) ** 2 + (b.az - spawnZ) ** 2));
+    const pool = Math.min(this.lanes.length, 24);
+    const count = pool > 0 ? Math.min(maxCars, pool * 2) : 0;
+    const mats = createFleetMaterials();
+    const roadY = m.roadY;
 
-    const pool = Math.min(this.lanes.length, 28);
-    this.count = pool > 0 ? Math.min(maxCars, pool * 2) : 0;
+    for (let i = 0; i < count; i += 1) {
+      const type = FLEET_ORDER[i % FLEET_ORDER.length];
+      const spec = CAR_SPECS[type];
+      const color = spec.colors[Math.floor(hash(i * 17.3) * spec.colors.length) % spec.colors.length];
+      const mesh = buildCarModel(type, color, mats);
+      scene.add(mesh);
 
-    for (let i = 0; i < this.count; i += 1) {
       const laneIdx = i % pool;
       const lane = this.lanes[laneIdx];
-      const dist = 10 + hash(i * 9.7) * Math.max(4, lane.len - 20);
-      const maxSpeed = 6.5 + hash(i * 13.3) * 4.5;
-      this.cars.push({ laneIdx, dist, dir: i % 2 === 0 ? 1 : -1, speed: maxSpeed, maxSpeed, x: 0, z: 0 });
+      const dir = i % 2 === 0 ? 1 : -1;
+      const dist = 6 + hash(i * 9.7) * Math.max(4, lane.len - 12);
+      const side = dir > 0 ? -lane.laneOffset : lane.laneOffset;
+      const x = lane.ax + lane.ux * dist + lane.nx * side;
+      const z = lane.az + lane.uz * dist + lane.nz * side;
+      const yaw = Math.atan2(lane.ux * dir, lane.uz * dir);
+      this.quat.setFromAxisAngle(this.yAxis, yaw);
+
+      const body = physics.world.createRigidBody(
+        RAPIER.RigidBodyDesc.kinematicPositionBased()
+          .setTranslation(x, roadY + spec.halfH, z)
+          .setRotation({ x: this.quat.x, y: this.quat.y, z: this.quat.z, w: this.quat.w }),
+      );
+      physics.world.createCollider(
+        RAPIER.ColliderDesc.cuboid(spec.halfW, spec.halfH, spec.halfL).setFriction(0.6),
+        body,
+      );
+
+      mesh.position.set(x, roadY, z);
+      mesh.rotation.y = yaw;
+      this.cars.push({
+        mesh, body, halfH: spec.halfH, halfL: spec.halfL, laneIdx, dist, dir,
+        speed: 5.5 + hash(i * 13.3) * 4.5,
+        maxSpeed: 5.5 + hash(i * 13.3) * 4.5,
+        x, z, yaw,
+      });
     }
-
-    const bodyMat = new THREE.MeshPhysicalMaterial({
-      roughness: 0.28, metalness: 0.14, clearcoat: 1.0, clearcoatRoughness: 0.08, envMapIntensity: 1.2,
-    });
-    const cabinMat = new THREE.MeshPhysicalMaterial({
-      color: 0x1a242e, roughness: 0.1, metalness: 0.2, clearcoat: 1.0, clearcoatRoughness: 0.05,
-    });
-    const tireMat = new THREE.MeshStandardMaterial({ color: 0x18181a, roughness: 0.9 });
-    const lightMat = new THREE.MeshStandardMaterial({ color: 0xd62828, emissive: 0xd62828, emissiveIntensity: 0.7 });
-
-    const n = Math.max(1, this.count);
-    this.bodyMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1.68, 0.56, 3.92), bodyMat, n);
-    this.cabinMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1.44, 0.48, 1.92), cabinMat, n);
-    const wGeo = new THREE.CylinderGeometry(0.32, 0.32, 0.22, 10); wGeo.rotateZ(Math.PI / 2);
-    this.wheelMesh = new THREE.InstancedMesh(wGeo, tireMat, n * 4);
-    this.lightMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1.38, 0.14, 0.08), lightMat, n);
-
-    this.bodyMesh.count = this.count; this.bodyMesh.castShadow = true; this.bodyMesh.receiveShadow = true;
-    this.cabinMesh.count = this.count; this.cabinMesh.castShadow = true;
-    this.wheelMesh.count = this.count * 4;
-    this.lightMesh.count = this.count;
-    this.bodyMesh.frustumCulled = this.cabinMesh.frustumCulled = this.wheelMesh.frustumCulled = this.lightMesh.frustumCulled = false;
-
-    const col = new THREE.Color();
-    for (let i = 0; i < this.count; i += 1) {
-      col.setHex(CAR_COLORS[i % CAR_COLORS.length]);
-      this.bodyMesh.setColorAt(i, col);
-    }
-    if (this.count > 0 && this.bodyMesh.instanceColor) this.bodyMesh.instanceColor.needsUpdate = true;
-
-    scene.add(this.bodyMesh, this.cabinMesh, this.wheelMesh, this.lightMesh);
-    this.update(0, spawnX, spawnZ);
   }
 
-  public update(dt: number, playerX: number, playerZ: number): void {
-    const d = this.dummy;
+  public fixedUpdate(dt: number, playerX: number, playerZ: number): void {
     const roadY = CONFIG.map.roadY;
-
-    for (let i = 0; i < this.count; i += 1) {
+    for (let i = 0; i < this.cars.length; i += 1) {
       const c = this.cars[i];
       const l = this.lanes[c.laneIdx];
-      // Left-hand traffic lane offset (India!)
-      const side = c.dir > 0 ? -l.laneOffset : l.laneOffset;
       const fx = l.ux * c.dir; const fz = l.uz * c.dir;
-      const px = l.ax + l.ux * c.dist + l.nx * side;
-      const pz = l.az + l.uz * c.dist + l.nz * side;
-
-      // Brake smoothly if player/taxi is directly ahead
       let targetSpeed = c.maxSpeed;
-      const dxp = playerX - px; const dzp = playerZ - pz;
-      const forwardDot = dxp * fx + dzp * fz;
-      const lateralDot = Math.abs(dxp * -fz + dzp * fx);
-      if (forwardDot > 0 && forwardDot < 10.5 && lateralDot < 2.4) {
-        targetSpeed = 0;
+
+      // Stop cleanly if player/taxi is ahead in lane
+      const dxp = playerX - c.x; const dzp = playerZ - c.z;
+      const fDot = dxp * fx + dzp * fz;
+      const lDot = Math.abs(dxp * -fz + dzp * fx);
+      if (fDot > 0 && fDot < c.halfL + 8.5 && lDot < 2.3) targetSpeed = 0;
+
+      // Stop cleanly if another traffic car is ahead in same lane
+      for (let j = 0; j < this.cars.length; j += 1) {
+        if (i === j) continue;
+        const o = this.cars[j];
+        const dx = o.x - c.x; const dz = o.z - c.z;
+        const fd = dx * fx + dz * fz;
+        if (fd > 0 && fd < c.halfL + o.halfL + 5.0 && Math.abs(dx * -fz + dz * fx) < 2.1) {
+          targetSpeed = 0; break;
+        }
       }
-      c.speed += (targetSpeed - c.speed) * (1 - Math.exp(-5 * Math.max(dt, 0.016)));
+
+      c.speed += (targetSpeed - c.speed) * (1 - Math.exp(-5.5 * dt));
       c.dist += c.dir * c.speed * dt;
       if (c.dist < 3) { c.dist = 3; c.dir = 1; }
       else if (c.dist > l.len - 3) { c.dist = l.len - 3; c.dir = -1; }
 
-      c.x = l.ax + l.ux * c.dist + l.nx * (c.dir > 0 ? -l.laneOffset : l.laneOffset);
-      c.z = l.az + l.uz * c.dist + l.nz * (c.dir > 0 ? -l.laneOffset : l.laneOffset);
-      const yaw = Math.atan2(fx, fz);
+      const side = c.dir > 0 ? -l.laneOffset : l.laneOffset;
+      c.x = l.ax + l.ux * c.dist + l.nx * side;
+      c.z = l.az + l.uz * c.dist + l.nz * side;
+      c.yaw = Math.atan2(l.ux * c.dir, l.uz * c.dir);
+      this.quat.setFromAxisAngle(this.yAxis, c.yaw);
 
-      d.scale.set(1, 1, 1);
-      d.position.set(c.x, roadY + 0.56, c.z); d.rotation.set(0, yaw, 0); d.updateMatrix();
-      this.bodyMesh.setMatrixAt(i, d.matrix);
-      d.position.set(c.x - fx * 0.14, roadY + 1.06, c.z - fz * 0.14); d.updateMatrix();
-      this.cabinMesh.setMatrixAt(i, d.matrix);
-      d.position.set(c.x - fx * 1.95, roadY + 0.58, c.z - fz * 1.95); d.updateMatrix();
-      this.lightMesh.setMatrixAt(i, d.matrix);
-
-      const cosY = Math.cos(yaw); const sinY = Math.sin(yaw);
-      let wi = i * 4;
-      for (const sx of [-0.78, 0.78]) {
-        for (const sz of [-1.24, 1.24]) {
-          d.position.set(c.x + cosY * sx + sinY * sz, roadY + 0.32, c.z - sinY * sx + cosY * sz);
-          d.rotation.set(0, yaw, 0); d.updateMatrix();
-          this.wheelMesh.setMatrixAt(wi, d.matrix);
-          wi += 1;
-        }
-      }
+      c.body.setNextKinematicTranslation({ x: c.x, y: roadY + c.halfH, z: c.z });
+      c.body.setNextKinematicRotation({ x: this.quat.x, y: this.quat.y, z: this.quat.z, w: this.quat.w });
     }
-    this.bodyMesh.instanceMatrix.needsUpdate = true;
-    this.cabinMesh.instanceMatrix.needsUpdate = true;
-    this.wheelMesh.instanceMatrix.needsUpdate = true;
-    this.lightMesh.instanceMatrix.needsUpdate = true;
+  }
+
+  public syncRender(): void {
+    const roadY = CONFIG.map.roadY;
+    for (let i = 0; i < this.cars.length; i += 1) {
+      const c = this.cars[i];
+      c.mesh.position.set(c.x, roadY, c.z);
+      c.mesh.rotation.y = c.yaw;
+    }
   }
 
   public dispose(): void {
-    for (const m of [this.bodyMesh, this.cabinMesh, this.wheelMesh, this.lightMesh]) {
-      m.removeFromParent(); m.geometry.dispose();
-    }
+    for (const c of this.cars) c.mesh.removeFromParent();
   }
 }

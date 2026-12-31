@@ -68,17 +68,10 @@ async function bootstrap(): Promise<void> {
   const tile = await loadMapTile(CONFIG.map.tileUrl, view.scene, physics, pipeline.materials);
   const s = tile.spawn;
   pipeline.initReflections(s.x, s.z, s.yaw);
-  const crowd = new CrowdSystem(view.scene, tile.roads, 120);
-  const traffic = new TrafficSystem(view.scene, tile.roads, s.x, s.z, 26);
+  const crowd = new CrowdSystem(view.scene, tile.roads, s.x, s.z, 1000);
+  const traffic = new TrafficSystem(view.scene, physics, tile.roads, s.x, s.z, 24);
 
-  const taxi = new Taxi(view.scene, physics, pipeline.materials, {
-    x: s.x,
-    y: CONFIG.taxi.spawn.y,
-    z: s.z,
-    yaw: s.yaw,
-  });
-
-  // Spawn player on the road slightly behind the taxi (within enter range)
+  const taxi = new Taxi(view.scene, physics, pipeline.materials, { x: s.x, y: CONFIG.taxi.spawn.y, z: s.z, yaw: s.yaw });
   const player = new PlayerController(view.scene, physics);
   const seatedDriver = createHumanModel();
   const driverAnim = new HumanAnimator(seatedDriver);
@@ -130,10 +123,13 @@ async function bootstrap(): Promise<void> {
       handleInteract();
       if (mode === 'walk') player.fixedUpdate(fixedDt, input, camera.getYaw());
       taxi.fixedUpdate(fixedDt, input, mode === 'drive');
+      const tp = taxi.getInterpolatedPosition();
+      traffic.fixedUpdate(fixedDt, tp.x, tp.z);
       physics.step();
     },
     onRender: (alpha, frameDt, fps) => {
       taxi.syncRender(alpha);
+      traffic.syncRender();
       const isDriving = mode === 'drive';
       if (!isDriving) player.syncRender(alpha, frameDt);
       else driverAnim.applySeatedDrive(taxi.getSteerAngle());
@@ -154,7 +150,6 @@ async function bootstrap(): Promise<void> {
 
       const tp = taxi.getInterpolatedPosition();
       crowd.update(frameDt, targetPos.x, targetPos.z, tp.x, tp.z);
-      traffic.update(frameDt, tp.x, tp.z);
       pipeline.renderFrame(frameDt, targetPos.x, targetPos.y + 0.8, targetPos.z);
     },
   });
