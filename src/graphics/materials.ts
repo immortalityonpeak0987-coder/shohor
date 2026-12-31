@@ -21,23 +21,23 @@ export class MaterialLibrary {
 
   public readonly taxiPaint: THREE.MeshPhysicalMaterial;
   public readonly taxiGlass: THREE.MeshPhysicalMaterial;
-  public readonly taxiTrim: THREE.MeshStandardMaterial;
+  public readonly taxiTrim: THREE.MeshPhysicalMaterial;
   public readonly taxiTire: THREE.MeshStandardMaterial;
-  public readonly taxiHub: THREE.MeshStandardMaterial;
+  public readonly taxiHub: THREE.MeshPhysicalMaterial;
   public readonly taxiHeadlight: THREE.MeshStandardMaterial;
   public readonly taxiTaillight: THREE.MeshStandardMaterial;
 
   public readonly majorRoad: THREE.MeshPhysicalMaterial;
-  public readonly minorRoad: THREE.MeshStandardMaterial;
+  public readonly minorRoad: THREE.MeshPhysicalMaterial;
   public readonly footway: THREE.MeshStandardMaterial;
   public readonly sidewalk: THREE.MeshStandardMaterial;
   public readonly curb: THREE.MeshStandardMaterial;
-  public readonly dashMarking: THREE.MeshStandardMaterial;
-  public readonly doubleYellow: THREE.MeshStandardMaterial;
-  public readonly edgeMarking: THREE.MeshStandardMaterial;
+  public readonly dashMarking: THREE.MeshPhysicalMaterial;
+  public readonly doubleYellow: THREE.MeshPhysicalMaterial;
+  public readonly edgeMarking: THREE.MeshPhysicalMaterial;
   public readonly roof: THREE.MeshStandardMaterial;
   public readonly cornice: THREE.MeshStandardMaterial;
-  public readonly facadeMaterials: THREE.MeshStandardMaterial[] = [];
+  public readonly facadeMaterials: THREE.MeshPhysicalMaterial[] = [];
 
   private readonly settings: GraphicsSettings;
 
@@ -59,9 +59,9 @@ export class MaterialLibrary {
     paintRough.colorSpace = THREE.NoColorSpace; paintRough.wrapS = paintRough.wrapT = THREE.RepeatWrapping; paintRough.repeat.set(4, 4);
     this.taxiPaint = this.regMat(new THREE.MeshPhysicalMaterial({ color: t.bodyColor, roughness: 1.0, roughnessMap: paintRough, metalness: 0.28, clearcoat: 1.0, clearcoatRoughness: 0.08, reflectivity: 1.0, envMapIntensity: 1.6 }));
     this.taxiGlass = this.regMat(new THREE.MeshPhysicalMaterial({ color: t.windowColor, roughness: 0.05, metalness: 0.12, clearcoat: 1.0, clearcoatRoughness: 0.03, ior: 1.52, reflectivity: 1.0, envMapIntensity: 1.6 }));
-    this.taxiTrim = this.regMat(new THREE.MeshStandardMaterial({ color: t.trimColor, roughness: 0.62, metalness: 0.25 }));
+    this.taxiTrim = this.regMat(new THREE.MeshPhysicalMaterial({ color: t.trimColor, roughness: 0.52, metalness: 0.25, clearcoat: 0.55, clearcoatRoughness: 0.28 }));
     this.taxiTire = this.regMat(new THREE.MeshStandardMaterial({ color: t.tireColor, roughness: 0.9, metalness: 0.02 }));
-    this.taxiHub = this.regMat(new THREE.MeshStandardMaterial({ color: t.hubColor, roughness: 0.26, metalness: 0.82 }));
+    this.taxiHub = this.regMat(new THREE.MeshPhysicalMaterial({ color: t.hubColor, roughness: 0.22, metalness: 0.86, clearcoat: 1.0, clearcoatRoughness: 0.06 }));
     this.taxiHeadlight = this.regMat(new THREE.MeshStandardMaterial({ color: t.headlightColor, emissive: t.headlightColor, emissiveIntensity: 0.9 }));
     this.taxiTaillight = this.regMat(new THREE.MeshStandardMaterial({ color: t.taillightColor, emissive: t.taillightColor, emissiveIntensity: 0.7 }));
 
@@ -89,13 +89,16 @@ export class MaterialLibrary {
     const minorMap = this.regTex(createAsphaltTexture(m.minorRoadColor, 18));
     const minorPbr = createAsphaltPbrMaps(sz, aniso, 0.35);
     this.regTex(minorPbr.normalMap, minorPbr.roughnessMap, minorPbr.aoMap);
-    this.minorRoad = this.regMat(new THREE.MeshStandardMaterial({
+    this.minorRoad = this.regMat(new THREE.MeshPhysicalMaterial({
       map: minorMap,
       normalMap: minorPbr.normalMap,
       normalScale: new THREE.Vector2(0.45, 0.45),
       roughnessMap: minorPbr.roughnessMap,
       aoMap: minorPbr.aoMap,
       aoMapIntensity: 0.8,
+      clearcoat: 0.45,
+      clearcoatRoughness: 0.34,
+      clearcoatRoughnessMap: minorPbr.roughnessMap,
       roughness: 1.0,
       polygonOffset: true,
       polygonOffsetFactor: -1,
@@ -117,9 +120,9 @@ export class MaterialLibrary {
 
     this.footway = this.regMat(new THREE.MeshStandardMaterial({ color: m.footwayColor, roughness: 0.94 }));
     this.curb = this.regMat(new THREE.MeshStandardMaterial({ color: m.curbColor, roughness: 0.85 }));
-    this.edgeMarking = this.regMat(new THREE.MeshStandardMaterial({ color: m.edgeMarkingColor, roughness: 0.72, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
-    this.dashMarking = this.regMat(new THREE.MeshStandardMaterial({ color: m.markingColor, roughness: 0.68, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
-    this.doubleYellow = this.regMat(new THREE.MeshStandardMaterial({ color: m.doubleYellowColor, roughness: 0.64, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
+    this.edgeMarking = this.regMat(new THREE.MeshPhysicalMaterial({ color: m.edgeMarkingColor, roughness: 0.58, clearcoat: 0.55, clearcoatRoughness: 0.24, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
+    this.dashMarking = this.regMat(new THREE.MeshPhysicalMaterial({ color: m.markingColor, roughness: 0.55, clearcoat: 0.55, clearcoatRoughness: 0.24, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
+    this.doubleYellow = this.regMat(new THREE.MeshPhysicalMaterial({ color: m.doubleYellowColor, roughness: 0.48, clearcoat: 0.7, clearcoatRoughness: 0.18, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
 
     const roofMap = this.regTex(createRoofTexture(m.roofColor));
     const roofPbr = createAsphaltPbrMaps(Math.min(128, sz), aniso, 0.25);
@@ -132,13 +135,16 @@ export class MaterialLibrary {
     for (const pal of m.buildingPalette) {
       const map = this.regTex(createFacadeTexture(pal.wall, pal.trim, pal.shutter));
       map.anisotropy = aniso;
-      this.facadeMaterials.push(this.regMat(new THREE.MeshStandardMaterial({
+      this.facadeMaterials.push(this.regMat(new THREE.MeshPhysicalMaterial({
         map,
         normalMap: facadePbr.normalMap,
         normalScale: new THREE.Vector2(0.7, 0.7),
         roughnessMap: facadePbr.roughnessMap,
         aoMap: facadePbr.aoMap,
         aoMapIntensity: 0.95,
+        clearcoat: 0.45,
+        clearcoatRoughness: 0.2,
+        clearcoatRoughnessMap: facadePbr.roughnessMap,
         roughness: 1.0,
         metalness: 0.04,
       })));

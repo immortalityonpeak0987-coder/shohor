@@ -96,11 +96,11 @@ export function createHumanMaterials(): HumanMaterials {
   const hair = new THREE.MeshStandardMaterial({ color: 0x1b1613, roughness: 0.68, metalness: 0.05 });
   const shirt = new THREE.MeshStandardMaterial({ map: shirtMap, normalMap: shirtNorm, normalScale: new THREE.Vector2(0.4, 0.4), roughness: 0.88, metalness: 0.0 });
   const trousers = new THREE.MeshStandardMaterial({ color: 0x2a3038, normalMap: pantsNorm, normalScale: new THREE.Vector2(0.45, 0.45), roughness: 0.9, metalness: 0.0 });
-  const belt = new THREE.MeshStandardMaterial({ color: 0x2a1f18, roughness: 0.45, metalness: 0.1 });
-  const shoe = new THREE.MeshStandardMaterial({ color: 0x2b2928, roughness: 0.55, metalness: 0.05 });
+  const belt = new THREE.MeshPhysicalMaterial({ color: 0x2a1f18, roughness: 0.38, metalness: 0.12, clearcoat: 0.65, clearcoatRoughness: 0.2 });
+  const shoe = new THREE.MeshPhysicalMaterial({ color: 0x2b2928, roughness: 0.4, metalness: 0.08, clearcoat: 0.75, clearcoatRoughness: 0.18 });
   const sole = new THREE.MeshStandardMaterial({ color: 0xd8d5ce, roughness: 0.85, metalness: 0.0 });
   const sclera = new THREE.MeshStandardMaterial({ color: 0xf4f2ee, roughness: 0.18, metalness: 0.0 });
-  const iris = new THREE.MeshStandardMaterial({ color: 0x1c1410, roughness: 0.1, metalness: 0.1 });
+  const iris = new THREE.MeshPhysicalMaterial({ color: 0x1c1410, roughness: 0.06, metalness: 0.1, clearcoat: 1.0, clearcoatRoughness: 0.02 });
   const lip = new THREE.MeshStandardMaterial({ color: 0x8f5646, roughness: 0.58, metalness: 0.0 });
 
   const list: THREE.Material[] = [skin, hair, shirt, trousers, belt, shoe, sole, sclera, iris, lip];

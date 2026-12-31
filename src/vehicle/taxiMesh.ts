@@ -33,13 +33,13 @@ export function createTaxiMesh(mats: MaterialLibrary): TaxiVisual {
     transparent: true, opacity: 0.44, envMapIntensity: 1.7,
     depthWrite: false,
   });
-  const chromeMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.16, metalness: 0.94, envMapIntensity: 1.5 });
+  const chromeMat = new THREE.MeshPhysicalMaterial({ color: 0xe2e8f0, roughness: 0.14, metalness: 0.95, clearcoat: 1.0, clearcoatRoughness: 0.04, envMapIntensity: 1.55 });
   const rubberMat = mats.taxiTrim;
-  const headLensMat = new THREE.MeshStandardMaterial({ color: 0xfffbe6, emissive: 0xfff2bd, emissiveIntensity: 0.95, roughness: 0.08, metalness: 0.1 });
-  const amberMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xd97706, emissiveIntensity: 0.65, roughness: 0.25 });
+  const headLensMat = new THREE.MeshPhysicalMaterial({ color: 0xfffbe6, emissive: 0xfff2bd, emissiveIntensity: 0.95, roughness: 0.06, metalness: 0.1, clearcoat: 1.0, clearcoatRoughness: 0.02 });
+  const amberMat = new THREE.MeshPhysicalMaterial({ color: 0xf59e0b, emissive: 0xd97706, emissiveIntensity: 0.65, roughness: 0.2, clearcoat: 1.0, clearcoatRoughness: 0.06 });
   const tailMat = mats.taxiTaillight;
-  const signMat = new THREE.MeshStandardMaterial({ map: tex.roofSign, emissiveMap: tex.roofSign, emissive: 0xfff3c4, emissiveIntensity: 0.45, roughness: 0.35 });
-  const plateMat = new THREE.MeshStandardMaterial({ map: tex.plate, roughness: 0.45 });
+  const signMat = new THREE.MeshPhysicalMaterial({ map: tex.roofSign, emissiveMap: tex.roofSign, emissive: 0xfff3c4, emissiveIntensity: 0.45, roughness: 0.25, clearcoat: 0.95, clearcoatRoughness: 0.08 });
+  const plateMat = new THREE.MeshPhysicalMaterial({ map: tex.plate, roughness: 0.38, clearcoat: 0.75, clearcoatRoughness: 0.15 });
 
   // Smooth sculpted lower body side profile (+Z is front)
   const lowerShape = new THREE.Shape();

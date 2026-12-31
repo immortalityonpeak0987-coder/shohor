@@ -49,14 +49,14 @@ export interface FleetMaterials {
 export function createFleetMaterials(): FleetMaterials {
   return {
     glass: new THREE.MeshPhysicalMaterial({ color: 0x16202a, roughness: 0.04, metalness: 0.16, clearcoat: 1.0, clearcoatRoughness: 0.02, envMapIntensity: 1.65 }),
-    chrome: new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.15, metalness: 0.95, envMapIntensity: 1.5 }),
-    alloy: new THREE.MeshStandardMaterial({ color: 0xbac3cc, roughness: 0.28, metalness: 0.82, envMapIntensity: 1.3 }),
-    trim: new THREE.MeshStandardMaterial({ color: 0x1c1f24, roughness: 0.74, metalness: 0.08 }),
+    chrome: new THREE.MeshPhysicalMaterial({ color: 0xe2e8f0, roughness: 0.14, metalness: 0.95, clearcoat: 1.0, clearcoatRoughness: 0.04, envMapIntensity: 1.55 }),
+    alloy: new THREE.MeshPhysicalMaterial({ color: 0xbac3cc, roughness: 0.24, metalness: 0.84, clearcoat: 1.0, clearcoatRoughness: 0.08, envMapIntensity: 1.35 }),
+    trim: new THREE.MeshPhysicalMaterial({ color: 0x1c1f24, roughness: 0.52, metalness: 0.12, clearcoat: 0.5, clearcoatRoughness: 0.26 }),
     tire: new THREE.MeshStandardMaterial({ color: 0x161719, roughness: 0.92 }),
     head: new THREE.MeshStandardMaterial({ color: 0xfff8dc, emissive: 0xffefb8, emissiveIntensity: 0.9 }),
     tail: new THREE.MeshStandardMaterial({ color: 0xd62828, emissive: 0xd62828, emissiveIntensity: 0.78 }),
     amber: new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xd97706, emissiveIntensity: 0.65 }),
-    sign: new THREE.MeshStandardMaterial({ color: 0xfff2c2, emissive: 0xffe699, emissiveIntensity: 0.38, roughness: 0.35 }),
+    sign: new THREE.MeshPhysicalMaterial({ color: 0xfff2c2, emissive: 0xffe699, emissiveIntensity: 0.38, roughness: 0.25, clearcoat: 0.9, clearcoatRoughness: 0.08 }),
   };
 }
 
