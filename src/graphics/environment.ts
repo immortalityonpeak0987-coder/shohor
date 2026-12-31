@@ -29,9 +29,9 @@ export const ENV_PRESETS: Record<EnvironmentPreset, EnvPresetParams> = {
   },
   golden_hour: {
     elevation: 7.5, azimuth: 204, turbidity: 11, rayleigh: 3.6, mieCoefficient: 0.011, mieDirectionalG: 0.9,
-    sunColor: 0xffa65e, sunIntensity: 3.15, hemiSky: 0xaab0cc, hemiGround: 0x624c54, hemiIntensity: 0.88,
-    envIntensity: 1.05, fogColor: 0xd49f96, exposure: 0.96, cloudOpacity: 0.68,
-    zenithHex: 0x525670, horizonHex: 0xf49d72, cloudHex: 0xffdfc4,
+    sunColor: 0xffa058, sunIntensity: 2.35, hemiSky: 0x9aa2c2, hemiGround: 0x56424c, hemiIntensity: 0.78,
+    envIntensity: 0.74, fogColor: 0xca928a, exposure: 0.78, cloudOpacity: 0.72,
+    zenithHex: 0x454a66, horizonHex: 0xeb8e66, cloudHex: 0xffd2b0,
   },
   overcast: {
     elevation: 45, azimuth: 150, turbidity: 16, rayleigh: 0.6, mieCoefficient: 0.025, mieDirectionalG: 0.65,
@@ -94,8 +94,8 @@ function createCloudDome(): THREE.Mesh<THREE.SphereGeometry, THREE.ShaderMateria
         float h = clamp(vDir.y, 0.0, 1.0);
         vec3 baseSky = mix(uHorizon, uZenith, pow(h, 0.52));
         float sunDot = max(dot(normalize(vDir), normalize(uSunDir)), 0.0);
-        baseSky += mix(vec3(1.0, 0.78, 0.56), uHorizon * 1.15, 0.45) * pow(sunDot, 4.5) * 0.58;
-        baseSky += vec3(1.0, 0.92, 0.76) * pow(sunDot, 48.0) * 1.25 + vec3(2.8, 2.35, 1.75) * smoothstep(0.9965, 0.9992, sunDot);
+        baseSky += mix(vec3(1.0, 0.72, 0.5), uHorizon * 1.05, 0.45) * pow(sunDot, 5.0) * 0.42;
+        baseSky += vec3(1.0, 0.88, 0.68) * pow(sunDot, 52.0) * 0.65 + vec3(1.9, 1.52, 1.08) * smoothstep(0.9968, 0.9992, sunDot);
         if (vDir.y > 0.01) {
           vec2 uv = (vDir.xz / (vDir.y + 0.17)) * 1.18 + vec2(uTime * 0.003, uTime * 0.0012);
           float d1 = fbm(uv); float d2 = fbm(uv * 2.1 + vec2(3.7, -1.9));

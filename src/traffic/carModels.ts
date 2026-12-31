@@ -99,8 +99,8 @@ function compactCarByMaterial(root: THREE.Group): void {
 export function buildCarModel(type: CarType, colorHex: number, m: FleetMaterials, seedIdx = 0): THREE.Group {
   const root = new THREE.Group();
   const paint = new THREE.MeshPhysicalMaterial({
-    color: colorHex, roughness: 0.16, metalness: type === 'mercedes' ? 0.56 : 0.24,
-    clearcoat: 1.0, clearcoatRoughness: 0.035, reflectivity: 1.0, envMapIntensity: 1.9,
+    color: colorHex, roughness: 0.2, metalness: type === 'mercedes' ? 0.5 : 0.22,
+    clearcoat: 1.0, clearcoatRoughness: 0.06, reflectivity: 0.95, envMapIntensity: 1.22,
   });
 
   if (type === 'alto') {

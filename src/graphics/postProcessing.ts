@@ -46,8 +46,8 @@ export class PostProcessingManager {
     this.gtaoPass.enabled = settings.enableAoPass;
     this.composer.addPass(this.gtaoPass);
 
-    // Subtle sunset sun/lamp/clearcoat bloom halation (high threshold preserves sharp textures)
-    this.bloomPass = new UnrealBloomPass(new THREE.Vector2(Math.floor(w * 0.5), Math.floor(h * 0.5)), 0.34, 0.65, 0.88);
+    // Controlled sunset bloom halation (triggers strictly on sun core, lamps & lights — zero washout)
+    this.bloomPass = new UnrealBloomPass(new THREE.Vector2(Math.floor(w * 0.5), Math.floor(h * 0.5)), 0.13, 0.42, 1.35);
     this.bloomPass.enabled = settings.postProcessing;
     this.composer.addPass(this.bloomPass);
 

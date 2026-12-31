@@ -161,8 +161,8 @@ export function buildRoads(scene: THREE.Scene, roads: readonly TileRoad[], mats:
               }
             }
             // Crisp white zebra crosswalk stripes near major road ends / intersections
-            if (len >= 22) {
-              const cz = 5.4;
+            if (len >= 12) {
+              const cz = 2.0;
               for (let lat = -hw + 0.9; lat <= hw - 0.9; lat += 1.05) {
                 const wx0 = ax + ux * cz; const wz0 = az + uz * cz;
                 const wx1 = ax + ux * (cz + 2.4); const wz1 = az + uz * (cz + 2.4);
