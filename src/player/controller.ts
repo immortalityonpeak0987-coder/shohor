@@ -2,7 +2,6 @@ import RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
 import { CONFIG } from '../config';
 import type { InputManager, MoveAxes } from '../core/input';
-import { ContactShadow } from '../graphics/contactShadow';
 import type { PhysicsWorld } from '../world/physics';
 import { HumanAnimator } from './humanAnimator';
 import { createHumanModel, type HumanRig } from './humanModel';
@@ -19,7 +18,6 @@ export class PlayerController {
 
   private readonly human: HumanRig;
   private readonly animator: HumanAnimator;
-  private readonly shadow: ContactShadow;
   private readonly body: RAPIER.RigidBody;
   private readonly controller: RAPIER.KinematicCharacterController;
   private readonly inputAxes: MoveAxes = { x: 0, z: 0 };
@@ -43,7 +41,6 @@ export class PlayerController {
     this.human = createHumanModel();
     this.animator = new HumanAnimator(this.human);
     this.mesh.add(this.human.root);
-    this.shadow = new ContactShadow(scene, 0.95, 0.95);
 
     this.prevPos = { x: p.spawn.x, y: p.spawn.y, z: p.spawn.z };
     this.currPos = { x: p.spawn.x, y: p.spawn.y, z: p.spawn.z };
@@ -84,7 +81,6 @@ export class PlayerController {
   }
   public setActive(active: boolean): void {
     this.mesh.visible = active;
-    this.shadow.mesh.visible = active;
     this.collider.setEnabled(active);
     this.body.setEnabled(active);
   }
@@ -101,7 +97,6 @@ export class PlayerController {
     this.body.setTranslation({ x, y, z }, true);
     this.body.setNextKinematicTranslation({ x, y, z });
     this.mesh.position.set(x, y, z);
-    this.shadow.sync(x, y - 0.38, z, this.currYaw);
   }
 
   public fixedUpdate(dt: number, input: InputManager, cameraYaw: number): void {
@@ -170,7 +165,6 @@ export class PlayerController {
     this.mesh.position.set(ix, iy, iz);
     this.mesh.rotation.y = yaw;
     this.animator.update(frameDt, this.speed, this.grounded, this.turnRate);
-    this.shadow.sync(ix, iy - 0.38, iz, yaw);
   }
 }
 

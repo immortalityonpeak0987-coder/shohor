@@ -11,6 +11,7 @@ import { loadMapTile } from './map/loadTile';
 import { PlayerController, type Vec3State } from './player/controller';
 import { HumanAnimator } from './player/humanAnimator';
 import { createHumanModel } from './player/humanModel';
+import { TrafficSystem } from './traffic/trafficSystem';
 import { Hud } from './ui/hud';
 import { LoadingScreen } from './ui/loading';
 import { Taxi } from './vehicle/taxi';
@@ -68,6 +69,7 @@ async function bootstrap(): Promise<void> {
   const s = tile.spawn;
   pipeline.initReflections(s.x, s.z, s.yaw);
   const crowd = new CrowdSystem(view.scene, tile.roads, 120);
+  const traffic = new TrafficSystem(view.scene, tile.roads, s.x, s.z, 26);
 
   const taxi = new Taxi(view.scene, physics, pipeline.materials, {
     x: s.x,
@@ -152,7 +154,8 @@ async function bootstrap(): Promise<void> {
 
       const tp = taxi.getInterpolatedPosition();
       crowd.update(frameDt, targetPos.x, targetPos.z, tp.x, tp.z);
-      pipeline.renderFrame(frameDt, targetPos.x, targetPos.y + 0.8, targetPos.z, tp.x, tp.y, tp.z, Math.atan2(Math.sin(taxi.getForwardYaw()), Math.cos(taxi.getForwardYaw())));
+      traffic.update(frameDt, tp.x, tp.z);
+      pipeline.renderFrame(frameDt, targetPos.x, targetPos.y + 0.8, targetPos.z);
     },
   });
 

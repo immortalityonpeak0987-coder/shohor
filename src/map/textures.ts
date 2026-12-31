@@ -52,16 +52,16 @@ export function createAsphaltTexture(baseHex: string, grain = 20): THREE.CanvasT
 export function createSidewalkTexture(): THREE.CanvasTexture {
   const size = 128;
   const [canvas, ctx] = makeCanvas(size);
-  ctx.fillStyle = '#aba69c';
+  ctx.fillStyle = '#9c907b';
   ctx.fillRect(0, 0, size, size);
 
-  // Paving slab grid + slight weathered hue variance
+  // Warm weathered Kolkata paving slabs (no snowy grey!)
   const cells = 4;
   const step = size / cells;
   for (let r = 0; r < cells; r += 1) {
     for (let c = 0; c < cells; c += 1) {
-      const shade = Math.floor((hash(r * 13 + c * 7) - 0.5) * 20);
-      ctx.fillStyle = `rgb(${168 + shade},${162 + shade},${152 + shade})`;
+      const shade = Math.floor((hash(r * 13 + c * 7) - 0.5) * 18);
+      ctx.fillStyle = `rgb(${164 + shade},${150 + shade},${128 + shade})`;
       ctx.fillRect(c * step + 1, r * step + 1, step - 2, step - 2);
     }
   }
@@ -77,15 +77,15 @@ export function createSidewalkTexture(): THREE.CanvasTexture {
 export function createGroundTexture(repeatX: number, repeatY: number): THREE.CanvasTexture {
   const size = 256;
   const [canvas, ctx] = makeCanvas(size);
-  ctx.fillStyle = '#c4baa8';
+  ctx.fillStyle = '#b49f80';
   ctx.fillRect(0, 0, size, size);
 
   for (let i = 0; i < 1200; i += 1) {
     const x = hash(i * 1.7) * size;
     const y = hash(i * 2.9 + 5) * size;
     const r = 1 + hash(i * 4.3) * 4;
-    const v = 175 + Math.floor((hash(i * 6.1) - 0.5) * 34);
-    ctx.fillStyle = `rgba(${v},${v - 8},${v - 18},0.22)`;
+    const v = 166 + Math.floor((hash(i * 6.1) - 0.5) * 34);
+    ctx.fillStyle = `rgba(${v},${v - 18},${v - 42},0.28)`;
     ctx.fillRect(x, y, r, r);
   }
   return finalizeTexture(canvas, repeatX, repeatY);

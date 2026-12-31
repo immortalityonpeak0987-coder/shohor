@@ -1,6 +1,5 @@
 import type * as THREE from 'three';
 import type { LightingRig } from '../world/level';
-import { ContactShadow } from './contactShadow';
 import { EnvironmentManager } from './environment';
 import { GraphicsEngine } from './manager';
 import { MaterialLibrary } from './materials';
@@ -17,7 +16,6 @@ export class GraphicsPipeline {
   public readonly post: PostProcessingManager;
   public readonly fog: VolumetricFog;
   public readonly particles: ParticleSystem;
-  public readonly contactShadow: ContactShadow;
   private reflections: PlanarReflections | null = null;
   private readonly lighting: LightingRig;
   private readonly renderer: THREE.WebGLRenderer;
@@ -47,8 +45,7 @@ export class GraphicsPipeline {
     this.fog = new VolumetricFog(scene);
     this.env = new EnvironmentManager(renderer, scene);
     this.post = new PostProcessingManager(renderer, scene, camera, s);
-    this.particles = new ParticleSystem(scene, s.particleCount);
-    this.contactShadow = new ContactShadow(scene);
+    this.particles = new ParticleSystem(scene, 0);
 
     this.setEnvironmentPreset('daylight');
     this.lighting.applyGraphicsSettings(s);
@@ -61,7 +58,7 @@ export class GraphicsPipeline {
       this.lighting.applyGraphicsSettings(next);
       this.post.applySettings(next);
       this.fog.setEnabled(next.volumetricFog);
-      this.particles.setCount(next.particleCount);
+      this.particles.setCount(0);
       this.reflections?.applySettings(next);
       this.setEnvironmentPreset(this.engine.getEnvironmentPreset());
     });
@@ -84,18 +81,18 @@ export class GraphicsPipeline {
 
   public setParticleMode(mode: ParticleMode): void {
     this.particles.setMode(mode);
+    this.particles.setCount(mode === 'ambient' ? 0 : this.engine.getSettings().particleCount);
   }
 
   public setCinematicDof(enabled: boolean, focus = 10, aperture = 0.00018, maxblur = 0.0045): void {
     this.post.setCinematicDof(enabled, focus, aperture, maxblur);
   }
 
-  public renderFrame(frameDt: number, focusX: number, focusY: number, focusZ: number, taxiX: number, taxiY: number, taxiZ: number, taxiYaw: number): void {
+  public renderFrame(frameDt: number, focusX: number, focusY: number, focusZ: number): void {
     this.lighting.updateShadowCenter(focusX, focusZ);
     this.env.update(frameDt, focusX, focusZ);
     this.fog.follow(focusX, focusZ);
     this.particles.update(frameDt, focusX, focusZ);
-    this.contactShadow.sync(taxiX, taxiY, taxiZ, taxiYaw);
     this.reflections?.update(this.camera.position.x, this.camera.position.z);
 
     // Keep player/taxi & nearby road razor-sharp while softening distant skyline
@@ -126,7 +123,6 @@ export class GraphicsPipeline {
   public dispose(): void {
     window.removeEventListener('resize', this.onResize);
     this.reflections?.dispose();
-    this.contactShadow.dispose();
     this.particles.dispose();
     this.fog.dispose();
     this.post.dispose();

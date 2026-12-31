@@ -155,26 +155,26 @@ export const CONFIG = {
     minorSidewalkWidth: 1.4,
     parkY: 0.01,
     waterY: 0.015,
-    majorRoadColor: '#31363c',
-    minorRoadColor: '#43484f',
-    footwayColor: 0xaba8a0,
-    curbColor: 0xc8c4bc,
-    markingColor: 0xe6e3dc,
-    doubleYellowColor: 0xe0b238,
-    edgeMarkingColor: 0xd8d5ce,
-    parkColor: 0x5c824e,
-    waterColor: 0x4b7f96,
+    majorRoadColor: '#363638',
+    minorRoadColor: '#4a4744',
+    footwayColor: 0xa19480,
+    curbColor: 0xc2b49c,
+    markingColor: 0xeae2cf,
+    doubleYellowColor: 0xe3b132,
+    edgeMarkingColor: 0xd8cdb8,
+    parkColor: 0x4b7d38,
+    waterColor: 0x3b7e8c,
     dashLength: 2.8,
     dashGap: 3.6,
     dashWidth: 0.14,
     edgeLineWidth: 0.12,
     buildingPalette: [
-      { wall: '#e8e4dc', trim: '#c7c1b6', shutter: '#39464f' },
-      { wall: '#dfd0c2', trim: '#b7a08d', shutter: '#3d3935' },
-      { wall: '#d6dce0', trim: '#adb5bc', shutter: '#2f3d48' },
-      { wall: '#e5dac7', trim: '#beb096', shutter: '#32483d' },
-      { wall: '#d9d3cb', trim: '#b3aba1', shutter: '#3b3733' },
-      { wall: '#e4c2b2', trim: '#bb9483', shutter: '#3e3531' },
+      { wall: '#e2bd73', trim: '#b8904a', shutter: '#2a4a3a' }, // Heritage Kolkata ochre yellow
+      { wall: '#c97c63', trim: '#9c5440', shutter: '#2f3d36' }, // Terracotta red-clay
+      { wall: '#dfd3bc', trim: '#b8a88d', shutter: '#2e473c' }, // Warm colonial cream
+      { wall: '#b8c4a4', trim: '#8c9978', shutter: '#3b332b' }, // Colonial olive-sage
+      { wall: '#d6a47e', trim: '#a87854', shutter: '#38322c' }, // Faded sandstone/coral
+      { wall: '#cdc1ab', trim: '#a3957e', shutter: '#2f424a' }, // Vintage plaster
     ],
     roofColor: '#8d877e',
     corniceColor: '#cbc2b2',

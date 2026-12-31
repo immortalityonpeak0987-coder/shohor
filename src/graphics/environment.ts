@@ -14,12 +14,12 @@ export interface EnvPresetParams {
 }
 
 export const ENV_PRESETS: Record<EnvironmentPreset, EnvPresetParams> = {
-  // Reference-matched dramatic soft-cloudy daylight (slate zenith, warm billowing clouds, luminous haze)
+  // Warm humid Kolkata tropical sky (soft sunlit blue + cream clouds + warm golden haze, zero snowy grey)
   daylight: {
-    elevation: 24, azimuth: 205, turbidity: 10.5, rayleigh: 0.9, mieCoefficient: 0.012, mieDirectionalG: 0.8,
-    sunColor: 0xfff0dc, sunIntensity: 1.9, hemiSky: 0xcdd3da, hemiGround: 0x8b847a, hemiIntensity: 1.05,
-    envIntensity: 0.95, fogColor: 0xcbc7c1, exposure: 0.86, cloudOpacity: 0.82,
-    zenithHex: 0x4f5c68, horizonHex: 0xd6cfc6, cloudHex: 0xf0ebe3,
+    elevation: 36, azimuth: 165, turbidity: 7.5, rayleigh: 1.5, mieCoefficient: 0.008, mieDirectionalG: 0.8,
+    sunColor: 0xffe9c2, sunIntensity: 2.25, hemiSky: 0xcbe4f5, hemiGround: 0xa4825c, hemiIntensity: 0.92,
+    envIntensity: 0.88, fogColor: 0xd9cdb5, exposure: 0.82, cloudOpacity: 0.56,
+    zenithHex: 0x5c8ab5, horizonHex: 0xe6d7be, cloudHex: 0xfff6e5,
   },
   afternoon: {
     elevation: 28, azimuth: 215, turbidity: 8.5, rayleigh: 1.6, mieCoefficient: 0.006, mieDirectionalG: 0.82,
