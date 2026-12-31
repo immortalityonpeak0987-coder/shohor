@@ -3,6 +3,7 @@ import { CONFIG } from './config';
 import { InputManager } from './core/input';
 import { GameLoop } from './core/loop';
 import { createRenderer } from './core/renderer';
+import { CrowdSystem } from './crowd/crowdSystem';
 import type { ParticleMode } from './graphics/particles';
 import { GraphicsPipeline } from './graphics/pipeline';
 import type { EnvironmentPreset, GraphicsPreset } from './graphics/settings';
@@ -66,6 +67,7 @@ async function bootstrap(): Promise<void> {
   const tile = await loadMapTile(CONFIG.map.tileUrl, view.scene, physics, pipeline.materials);
   const s = tile.spawn;
   pipeline.initReflections(s.x, s.z, s.yaw);
+  const crowd = new CrowdSystem(view.scene, tile.roads, 120);
 
   const taxi = new Taxi(view.scene, physics, pipeline.materials, {
     x: s.x,
@@ -149,6 +151,7 @@ async function bootstrap(): Promise<void> {
       hud.update(frameDt, fps, targetPos, input.isPointerLocked(), mode, taxiSpeed, prompt, gfxLine);
 
       const tp = taxi.getInterpolatedPosition();
+      crowd.update(frameDt, targetPos.x, targetPos.z, tp.x, tp.z);
       pipeline.renderFrame(frameDt, targetPos.x, targetPos.y + 0.8, targetPos.z, tp.x, tp.y, tp.z, Math.atan2(Math.sin(taxi.getForwardYaw()), Math.cos(taxi.getForwardYaw())));
     },
   });
